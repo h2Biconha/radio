@@ -40,8 +40,18 @@ export default function Player() {
   
   const audioRef = useRef<HTMLAudioElement | null>(null)
   
-  const streamPrincipal = 'https://server06.srvsh.com.br:7440/;'
-  const streamReserva = 'https://server06.srvsh.com.br:7440/;' // fallback contingency suffix
+  const [streamPrincipal, setStreamPrincipal] = useState('https://server06.srvsh.com.br:7440/;')
+  const [streamReserva, setStreamReserva] = useState('https://server06.srvsh.com.br:7440/;')
+
+  // Load stream URLs from database config
+  useEffect(() => {
+    db.getConfig().then(cfg => {
+      const main = cfg.streaming_principal.endsWith(';') ? cfg.streaming_principal : cfg.streaming_principal + ';'
+      const backup = cfg.streaming_reserva.endsWith(';') ? cfg.streaming_reserva : cfg.streaming_reserva + ';'
+      setStreamPrincipal(main)
+      setStreamReserva(backup)
+    })
+  }, [])
 
   // Fetch Metadata & Last Played History
   useEffect(() => {

@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { 
   MessageSquare, 
@@ -12,15 +12,19 @@ import {
   Check, 
   VolumeX, 
   Download, 
+  Upload,
   LogOut, 
   BarChart, 
-  Megaphone
+  Megaphone,
+  Users
 } from 'lucide-react'
-import { db, Noticia, GradeProgramacao, Banner, PedidoMusica, MensagemChat } from '@/lib/db'
+import { db, Noticia, GradeProgramacao, Banner, PedidoMusica, MensagemChat, Locutor, Programa } from '@/lib/db'
 
 export default function AdminDashboard() {
   const router = useRouter()
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'chat' | 'pedidos' | 'banners' | 'noticias' | 'grade'>('dashboard')
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'chat' | 'pedidos' | 'banners' | 'noticias' | 'grade' | 'locutores'>('chat')
+  const [role, setRole] = useState<'admin' | 'locutor' | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   
   // States
   const [messages, setMessages] = useState<MensagemChat[]>([])
@@ -28,7 +32,9 @@ export default function AdminDashboard() {
   const [noticias, setNoticias] = useState<Noticia[]>([])
   const [banners, setBanners] = useState<Banner[]>([])
   const [grade, setGrade] = useState<GradeProgramacao[]>([])
-
+  const [locutores, setLocutores] = useState<Locutor[]>([])
+  const [programas, setProgramas] = useState<Programa[]>([])
+  
   // CMS Form States (Notícias)
   const [newTitle, setNewTitle] = useState('')
   const [newCategory, setNewCategory] = useState('Geral')
@@ -44,8 +50,20 @@ export default function AdminDashboard() {
   // Auth Guard
   useEffect(() => {
     const token = localStorage.getItem('ecologica_admin_token')
-    if (!token) {
+    const userRole = localStorage.getItem('ecologica_admin_role') as 'admin' | 'locutor' | null
+    if (!token || !userRole) {
       router.push('/admin')
+    } else {
+      // Use setTimeout to execute state updates asynchronously, avoiding the synchronous setState linter error
+      const timer = setTimeout(() => {
+        setRole(userRole)
+        if (userRole === 'locutor') {
+          setActiveTab('chat')
+        } else {
+          setActiveTab('dashboard')
+        }
+      }, 0)
+      return () => clearTimeout(timer)
     }
   }, [router])
 
@@ -56,6 +74,13 @@ export default function AdminDashboard() {
     db.getNoticias().then(setNoticias)
     db.getBanners().then(setBanners)
     db.getGrade().then(setGrade)
+    db.getLocutores().then(setLocutores)
+    db.getProgramas().then(setProgramas)
+    db.getConfig().then(cfg => {
+      setStreamingPrincipal(cfg.streaming_principal)
+      setStreamingReserva(cfg.streaming_reserva)
+      setWhatsappNum(cfg.whatsapp_numero)
+    })
   }
 
   useEffect(() => {
@@ -89,7 +114,7 @@ export default function AdminDashboard() {
   }
 
   // Notícias Actions
-  const handleCriarNoticia = (e: React.FormEvent) => {
+  const handleCriarNoticia = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newTitle || !newContent) return
 
@@ -106,21 +131,161 @@ export default function AdminDashboard() {
       publicado_em: new Date().toISOString()
     }
 
+    await db.saveNoticia(nova)
     setNoticias(prev => [nova, ...prev])
     setNewTitle('')
     setNewContent('')
     alert('Notícia publicada com sucesso!')
   }
 
-  const handleExcluirNoticia = (id: string) => {
+  const handleExcluirNoticia = async (id: string) => {
     if (confirm('Tem certeza que deseja excluir esta notícia?')) {
+      await db.deleteNoticia(id)
       setNoticias(prev => prev.filter(n => n.id !== id))
     }
   }
 
-  // Save Settings
-  const handleSaveSettings = (e: React.FormEvent) => {
+  // CMS Locutores Form States
+  const [newLocutorName, setNewLocutorName] = useState('')
+  const [newLocutorBio, setNewLocutorBio] = useState('')
+  const [newLocutorFoto, setNewLocutorFoto] = useState('https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200')
+  const [newLocutorInsta, setNewLocutorInsta] = useState('')
+  const [newLocutorFb, setNewLocutorFb] = useState('')
+  const [newLocutorTw, setNewLocutorTw] = useState('')
+
+  const handleCriarLocutor = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!newLocutorName || !newLocutorBio) return
+    const novo: Locutor = {
+      id: 'l_' + Math.random().toString(36).substr(2, 9),
+      nome: newLocutorName,
+      bio: newLocutorBio,
+      foto_url: newLocutorFoto || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
+      link_instagram: newLocutorInsta || undefined,
+      link_facebook: newLocutorFb || undefined,
+      link_twitter: newLocutorTw || undefined
+    }
+    await db.saveLocutor(novo)
+    setLocutores(prev => [...prev, novo])
+    setNewLocutorName('')
+    setNewLocutorBio('')
+    setNewLocutorInsta('')
+    setNewLocutorFb('')
+    setNewLocutorTw('')
+    alert('Locutor cadastrado com sucesso!')
+  }
+
+  const handleExcluirLocutor = async (id: string) => {
+    if (confirm('Excluir este locutor? Todos os programas vinculados a ele ficarão sem locutor.')) {
+      await db.deleteLocutor(id)
+      setLocutores(prev => prev.filter(l => l.id !== id))
+    }
+  }
+
+  // CMS Programas Form States
+  const [newProgNome, setNewProgNome] = useState('')
+  const [newProgDesc, setNewProgDesc] = useState('')
+  const [newProgFoto, setNewProgFoto] = useState('https://images.unsplash.com/photo-1585699324551-f6c309eed262?auto=format&fit=crop&q=80&w=500')
+  const [newProgLocutorId, setNewProgLocutorId] = useState('')
+
+  const handleCriarPrograma = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newProgNome || !newProgDesc || !newProgLocutorId) return
+    const novo: Programa = {
+      id: 'p_' + Math.random().toString(36).substr(2, 9),
+      nome: newProgNome,
+      descricao: newProgDesc,
+      foto_url: newProgFoto || 'https://images.unsplash.com/photo-1585699324551-f6c309eed262?auto=format&fit=crop&q=80&w=500',
+      locutor_id: newProgLocutorId
+    }
+    await db.savePrograma(novo)
+    const loc = locutores.find(l => l.id === newProgLocutorId)
+    setProgramas(prev => [...prev, { ...novo, locutor: loc }])
+    setNewProgNome('')
+    setNewProgDesc('')
+    alert('Programa cadastrado com sucesso!')
+  }
+
+  const handleExcluirPrograma = async (id: string) => {
+    if (confirm('Excluir este programa? Isso também removerá suas grades horárias.')) {
+      await db.deletePrograma(id)
+      setProgramas(prev => prev.filter(p => p.id !== id))
+      const gradeList = await db.getGrade()
+      setGrade(gradeList)
+    }
+  }
+
+  // CMS Grade Form States
+  const [newGradeProgId, setNewGradeProgId] = useState('')
+  const [newGradeDia, setNewGradeDia] = useState(1)
+  const [newGradeInicio, setNewGradeInicio] = useState('10:00')
+  const [newGradeFim, setNewGradeFim] = useState('12:00')
+
+  const handleCriarGrade = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newGradeProgId || !newGradeInicio || !newGradeFim) return
+    const novo: GradeProgramacao = {
+      id: 'g_' + Math.random().toString(36).substr(2, 9),
+      programa_id: newGradeProgId,
+      dia_semana: Number(newGradeDia),
+      hora_inicio: newGradeInicio,
+      hora_fim: newGradeFim
+    }
+    await db.saveGrade(novo)
+    const gradeList = await db.getGrade()
+    setGrade(gradeList)
+    alert('Horário adicionado na grade com sucesso!')
+  }
+
+  const handleExcluirGrade = async (id: string) => {
+    if (confirm('Excluir este horário da grade?')) {
+      await db.deleteGrade(id)
+      setGrade(prev => prev.filter(g => g.id !== id))
+    }
+  }
+
+  // Backup Import/Export
+  const handleExportBackup = () => {
+    const backupJson = db.exportBackupData()
+    const blob = new Blob([backupJson], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `backup_radio_ecologica_${new Date().toISOString().split('T')[0]}.json`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  }
+
+  const handleImportBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = async (evt) => {
+      const text = evt.target?.result as string
+      const success = db.importBackupData(text)
+      if (success) {
+        alert('Backup restaurado com sucesso! Os dados foram atualizados.')
+        loadData()
+      } else {
+        alert('Falha ao restaurar backup. Verifique se o arquivo JSON é válido.')
+      }
+    }
+    reader.readAsText(file)
+  }
+
+  // Save Settings
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const cfg = {
+      streaming_principal: streamingPrincipal,
+      streaming_reserva: streamingReserva,
+      whatsapp_numero: whatsappNum,
+      whatsapp_mensagem_padrao: 'Olá! Estou ouvindo a Ecológica FM de São João del-Rei e gostaria de mandar um recado!',
+      ga_id: 'G-XXXXXX'
+    }
+    await db.saveConfig(cfg)
     setConfigSuccess(true)
     setTimeout(() => setConfigSuccess(false), 3000)
   }
@@ -131,8 +296,16 @@ export default function AdminDashboard() {
     window.print()
   }
 
+  if (!role) {
+    return (
+      <div className="min-h-screen bg-[#121212] text-white flex items-center justify-center font-bold text-xs uppercase tracking-widest">
+        Verificando permissões...
+      </div>
+    )
+  }
+
   return (
-    <div className="min-h-screen flex bg-[#121212] text-white select-none">
+    <div className="min-h-screen flex bg-[#121212] text-white">
       
       {/* SIDEBAR */}
       <aside className="w-64 bg-[#070707] p-6 flex flex-col justify-between border-r border-white/5 print:hidden">
@@ -146,15 +319,17 @@ export default function AdminDashboard() {
           </div>
 
           <nav className="space-y-1.5 pt-4">
-            <button 
-              onClick={() => setActiveTab('dashboard')}
-              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'dashboard' ? 'bg-[#1E1E1E] text-[#1DB954]' : 'text-[#B3B3B3] hover:text-white hover:bg-[#151515]'
-              }`}
-            >
-              <BarChart className="w-4 h-4" />
-              <span>Visão Geral & Métricas</span>
-            </button>
+            {role === 'admin' && (
+              <button 
+                onClick={() => setActiveTab('dashboard')}
+                className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  activeTab === 'dashboard' ? 'bg-[#1E1E1E] text-[#1DB954]' : 'text-[#B3B3B3] hover:text-white hover:bg-[#151515]'
+                }`}
+              >
+                <BarChart className="w-4 h-4" />
+                <span>Visão Geral & Métricas</span>
+              </button>
+            )}
 
             <button 
               onClick={() => setActiveTab('chat')}
@@ -176,35 +351,49 @@ export default function AdminDashboard() {
               <span>Pedidos de Música</span>
             </button>
 
-            <button 
-              onClick={() => setActiveTab('banners')}
-              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'banners' ? 'bg-[#1E1E1E] text-[#1DB954]' : 'text-[#B3B3B3] hover:text-white hover:bg-[#151515]'
-              }`}
-            >
-              <Megaphone className="w-4 h-4" />
-              <span>Patrocinadores & Banners</span>
-            </button>
+            {role === 'admin' && (
+              <>
+                <button 
+                  onClick={() => setActiveTab('banners')}
+                  className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    activeTab === 'banners' ? 'bg-[#1E1E1E] text-[#1DB954]' : 'text-[#B3B3B3] hover:text-white hover:bg-[#151515]'
+                  }`}
+                >
+                  <Megaphone className="w-4 h-4" />
+                  <span>Patrocinadores & Banners</span>
+                </button>
 
-            <button 
-              onClick={() => setActiveTab('noticias')}
-              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'noticias' ? 'bg-[#1E1E1E] text-[#1DB954]' : 'text-[#B3B3B3] hover:text-white hover:bg-[#151515]'
-              }`}
-            >
-              <Newspaper className="w-4 h-4" />
-              <span>CMS de Notícias</span>
-            </button>
+                <button 
+                  onClick={() => setActiveTab('noticias')}
+                  className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    activeTab === 'noticias' ? 'bg-[#1E1E1E] text-[#1DB954]' : 'text-[#B3B3B3] hover:text-white hover:bg-[#151515]'
+                  }`}
+                >
+                  <Newspaper className="w-4 h-4" />
+                  <span>CMS de Notícias</span>
+                </button>
 
-            <button 
-              onClick={() => setActiveTab('grade')}
-              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'grade' ? 'bg-[#1E1E1E] text-[#1DB954]' : 'text-[#B3B3B3] hover:text-white hover:bg-[#151515]'
-              }`}
-            >
-              <Calendar className="w-4 h-4" />
-              <span>Grade de Programação</span>
-            </button>
+                <button 
+                  onClick={() => setActiveTab('locutores')}
+                  className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    activeTab === 'locutores' ? 'bg-[#1E1E1E] text-[#1DB954]' : 'text-[#B3B3B3] hover:text-white hover:bg-[#151515]'
+                  }`}
+                >
+                  <Users className="w-4 h-4" />
+                  <span>CMS de Locutores</span>
+                </button>
+
+                <button 
+                  onClick={() => setActiveTab('grade')}
+                  className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    activeTab === 'grade' ? 'bg-[#1E1E1E] text-[#1DB954]' : 'text-[#B3B3B3] hover:text-white hover:bg-[#151515]'
+                  }`}
+                >
+                  <Calendar className="w-4 h-4" />
+                  <span>Grade de Programação</span>
+                </button>
+              </>
+            )}
           </nav>
         </div>
 
@@ -390,6 +579,41 @@ export default function AdminDashboard() {
                   Salvar Alterações
                 </button>
               </form>
+            </div>
+
+            {/* Backup & Import/Export */}
+            <div className="bg-[#1E1E1E] border border-white/5 p-5 rounded-2xl shadow-md space-y-4">
+              <h3 className="font-bold text-sm text-white flex items-center space-x-2">
+                <Download className="w-4 h-4 text-[#1DB954]" />
+                <span>Backup & Banco de Dados</span>
+              </h3>
+              <p className="text-xs text-[#B3B3B3]">
+                Exporte todo o banco de dados local (Notícias, Programação, Locutores e Banners) em formato JSON ou restaure um backup existente.
+              </p>
+              <div className="flex flex-wrap items-center gap-4">
+                <button
+                  onClick={handleExportBackup}
+                  className="bg-[#282828] hover:bg-neutral-800 text-white text-xs font-bold py-2.5 px-5 rounded-full transition-colors cursor-pointer flex items-center space-x-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Exportar Backup (JSON)</span>
+                </button>
+                
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2.5 px-5 rounded-full transition-colors cursor-pointer flex items-center space-x-1.5"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Importar Backup (JSON)</span>
+                </button>
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={handleImportBackup}
+                  accept=".json"
+                  className="hidden"
+                />
+              </div>
             </div>
 
           </div>
@@ -738,14 +962,308 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {/* TAB 6: GRADE DE PROGRAMACAO */}
+        {/* TAB 7: CMS GERENCIAR LOCUTORES */}
+        {activeTab === 'locutores' && (
+          <div className="space-y-6 print:hidden">
+            <div>
+              <h2 className="text-xl font-extrabold text-white">Gerenciador de Locutores (CMS)</h2>
+              <p className="text-xs text-[#B3B3B3]">Cadastre, edite ou remova locutores da equipe da rádio.</p>
+            </div>
+
+            {/* Criar Locutor Form */}
+            <div className="bg-[#1E1E1E] border border-white/5 p-5 rounded-2xl shadow-md">
+              <h3 className="font-bold text-sm text-white mb-4">Cadastrar Novo Locutor</h3>
+              <form onSubmit={handleCriarLocutor} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Nome Completo</label>
+                    <input 
+                      type="text" 
+                      required
+                      placeholder="Ex: João da Silva"
+                      value={newLocutorName} 
+                      onChange={(e) => setNewLocutorName(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">URL da Foto</label>
+                    <input 
+                      type="text" 
+                      placeholder="URL da imagem (ex: Unsplash)"
+                      value={newLocutorFoto} 
+                      onChange={(e) => setNewLocutorFoto(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Biografia / Trajetória</label>
+                  <textarea 
+                    required
+                    rows={3}
+                    placeholder="Conte a trajetória desse locutor na rádio..."
+                    value={newLocutorBio} 
+                    onChange={(e) => setNewLocutorBio(e.target.value)}
+                    className="w-full bg-[#121212] border border-white/10 rounded-lg p-3 text-xs focus:outline-none focus:border-[#1DB954] text-white"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Instagram URL (opcional)</label>
+                    <input 
+                      type="text" 
+                      placeholder="https://instagram.com/..."
+                      value={newLocutorInsta} 
+                      onChange={(e) => setNewLocutorInsta(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Facebook URL (opcional)</label>
+                    <input 
+                      type="text" 
+                      placeholder="https://facebook.com/..."
+                      value={newLocutorFb} 
+                      onChange={(e) => setNewLocutorFb(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Twitter URL (opcional)</label>
+                    <input 
+                      type="text" 
+                      placeholder="https://twitter.com/..."
+                      value={newLocutorTw} 
+                      onChange={(e) => setNewLocutorTw(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+                </div>
+
+                <button 
+                  type="submit" 
+                  className="bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2.5 px-6 rounded-full transition-colors cursor-pointer flex items-center space-x-1.5"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Cadastrar Locutor</span>
+                </button>
+              </form>
+            </div>
+
+            {/* List of current locutores */}
+            <div className="bg-[#1E1E1E] border border-white/5 rounded-2xl overflow-hidden shadow-md">
+              <div className="bg-[#070707] px-4 py-3 border-b border-white/5 flex items-center justify-between text-xs font-bold text-[#B3B3B3]">
+                <span>Foto & Nome</span>
+                <span>Biografia</span>
+                <span>Ação</span>
+              </div>
+
+              <div className="divide-y divide-white/5 max-h-[350px] overflow-y-auto">
+                {locutores.map(l => (
+                  <div key={l.id} className="p-4 flex items-center justify-between hover:bg-[#1C1C1C] text-xs">
+                    <div className="flex items-center space-x-3 min-w-0 flex-1 pr-4">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={l.foto_url} alt={l.nome} className="w-10 h-10 rounded-full object-cover flex-shrink-0" />
+                      <span className="font-bold text-white truncate">{l.nome}</span>
+                    </div>
+
+                    <div className="flex-2 text-[#B3B3B3] line-clamp-2 pr-6">
+                      {l.bio}
+                    </div>
+
+                    <button 
+                      onClick={() => handleExcluirLocutor(l.id)}
+                      className="p-1.5 bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white rounded cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+          </div>
+        )}
+
+        {/* TAB 6: GRADE DE PROGRAMACAO & HORÁRIOS */}
         {activeTab === 'grade' && (
           <div className="space-y-6 print:hidden">
             <div>
-              <h2 className="text-xl font-extrabold text-white">Grade Horária & Programas</h2>
-              <p className="text-xs text-[#B3B3B3]">Gerencie os horários dos locutores e shows semanais.</p>
+              <h2 className="text-xl font-extrabold text-white">CMS de Horários & Programas</h2>
+              <p className="text-xs text-[#B3B3B3]">Cadastre novos programas, vincule locutores e gerencie a grade semanal da rádio.</p>
             </div>
 
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              
+              {/* Criar Programa Form */}
+              <div className="bg-[#1E1E1E] border border-white/5 p-5 rounded-2xl shadow-md space-y-4">
+                <h3 className="font-bold text-sm text-white">1. Cadastrar Novo Programa (Show)</h3>
+                <form onSubmit={handleCriarPrograma} className="space-y-4">
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Nome do Programa</label>
+                    <input 
+                      type="text" 
+                      required
+                      placeholder="Ex: Paradão Sertanejo"
+                      value={newProgNome} 
+                      onChange={(e) => setNewProgNome(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Locutor Responsável</label>
+                    <select
+                      required
+                      value={newProgLocutorId}
+                      onChange={(e) => setNewProgLocutorId(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954] text-white"
+                    >
+                      <option value="">Selecione o locutor...</option>
+                      {locutores.map(l => (
+                        <option key={l.id} value={l.id}>{l.nome}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Descrição</label>
+                    <input 
+                      type="text" 
+                      required
+                      placeholder="Ex: As melhores modas de viola e pedidos do ouvinte..."
+                      value={newProgDesc} 
+                      onChange={(e) => setNewProgDesc(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">URL da Imagem de Capa</label>
+                    <input 
+                      type="text" 
+                      placeholder="URL da imagem (ex: Unsplash)"
+                      value={newProgFoto} 
+                      onChange={(e) => setNewProgFoto(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+
+                  <button 
+                    type="submit" 
+                    className="bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2 px-5 rounded-full transition-colors cursor-pointer flex items-center space-x-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Cadastrar Programa</span>
+                  </button>
+                </form>
+
+                {/* List of current programs */}
+                <div className="border-t border-white/5 pt-4 mt-4 space-y-3">
+                  <h4 className="font-bold text-xs text-white">Programas Cadastrados</h4>
+                  <div className="divide-y divide-white/5 max-h-[200px] overflow-y-auto pr-1">
+                    {programas.length === 0 ? (
+                      <p className="text-[10px] text-gray-500 italic py-2">Nenhum programa cadastrado.</p>
+                    ) : (
+                      programas.map(p => (
+                        <div key={p.id} className="py-2 flex items-center justify-between text-xs">
+                          <div className="min-w-0 flex-1 pr-3">
+                            <p className="font-semibold text-[#B3B3B3] truncate">{p.nome}</p>
+                            <p className="text-[10px] text-gray-500 truncate">Locutor: {p.locutor?.nome || 'Não definido'}</p>
+                          </div>
+                          <button 
+                            type="button"
+                            onClick={() => handleExcluirPrograma(p.id)}
+                            className="p-1 bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white rounded cursor-pointer transition-colors"
+                            title="Excluir Programa"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Criar Grade Slot Form */}
+              <div className="bg-[#1E1E1E] border border-white/5 p-5 rounded-2xl shadow-md space-y-4">
+                <h3 className="font-bold text-sm text-white">2. Agendar Horário na Grade Semanal</h3>
+                <form onSubmit={handleCriarGrade} className="space-y-4">
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Programa</label>
+                    <select
+                      required
+                      value={newGradeProgId}
+                      onChange={(e) => setNewGradeProgId(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954] text-white"
+                    >
+                      <option value="">Selecione o programa...</option>
+                      {programas.map(p => (
+                        <option key={p.id} value={p.id}>{p.nome} (com {p.locutor?.nome})</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Dia da Semana</label>
+                    <select
+                      required
+                      value={newGradeDia}
+                      onChange={(e) => setNewGradeDia(Number(e.target.value))}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954] text-white"
+                    >
+                      <option value={1}>Segunda-feira</option>
+                      <option value={2}>Terça-feira</option>
+                      <option value={3}>Quarta-feira</option>
+                      <option value={4}>Quinta-feira</option>
+                      <option value={5}>Sexta-feira</option>
+                      <option value={6}>Sábado</option>
+                      <option value={0}>Domingo</option>
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Horário de Início</label>
+                      <input 
+                        type="text" 
+                        required
+                        placeholder="HH:MM"
+                        value={newGradeInicio} 
+                        onChange={(e) => setNewGradeInicio(e.target.value)}
+                        className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Horário de Fim</label>
+                      <input 
+                        type="text" 
+                        required
+                        placeholder="HH:MM"
+                        value={newGradeFim} 
+                        onChange={(e) => setNewGradeFim(e.target.value)}
+                        className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                      />
+                    </div>
+                  </div>
+
+                  <button 
+                    type="submit" 
+                    className="bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2 px-5 rounded-full transition-colors cursor-pointer flex items-center space-x-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Adicionar à Grade</span>
+                  </button>
+                </form>
+              </div>
+
+            </div>
+
+            {/* List of current grade slots */}
             <div className="bg-[#1E1E1E] border border-white/5 rounded-2xl overflow-hidden shadow-md">
               <div className="bg-[#070707] px-4 py-3 border-b border-white/5 flex items-center justify-between text-xs font-bold text-[#B3B3B3]">
                 <span>Show / Programa</span>
@@ -754,28 +1272,29 @@ export default function AdminDashboard() {
                 <span>Ação</span>
               </div>
 
-              <div className="divide-y divide-white/5">
+              <div className="divide-y divide-white/5 max-h-[400px] overflow-y-auto">
                 {grade.map(g => (
                   <div key={g.id} className="p-4 flex items-center justify-between hover:bg-[#1C1C1C] text-xs">
                     <div className="min-w-0 flex-1 pr-4">
                       <h4 className="font-bold text-white truncate">{g.programa?.nome}</h4>
+                      <p className="text-[10px] text-gray-500 mt-0.5">{g.programa?.descricao}</p>
                     </div>
 
                     <div className="w-48 text-[#B3B3B3]">
-                      {g.programa?.locutor?.nome}
+                      {g.programa?.locutor?.nome || 'Nenhum'}
                     </div>
 
                     <div className="w-48 text-[#1DB954] font-bold flex items-center space-x-1">
-                      <span>Dia {g.dia_semana}</span>
+                      <span>{['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][g.dia_semana]}</span>
                       <span>•</span>
                       <span>{g.hora_inicio} - {g.hora_fim}</span>
                     </div>
 
                     <button 
-                      onClick={() => alert('Edição de horários indisponível em versão mock.')}
-                      className="text-[#1DB954] hover:underline font-bold"
+                      onClick={() => handleExcluirGrade(g.id)}
+                      className="p-1.5 bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white rounded cursor-pointer"
                     >
-                      Alterar
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 ))}

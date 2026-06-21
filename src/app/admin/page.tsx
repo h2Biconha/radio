@@ -26,6 +26,8 @@ export default function AdminLogin() {
           password
         })
         if (!error) {
+          const role = email.toLowerCase().includes('admin') ? 'admin' : 'locutor'
+          localStorage.setItem('ecologica_admin_role', role)
           router.push('/admin/dashboard')
           return
         }
@@ -36,11 +38,25 @@ export default function AdminLogin() {
     }
 
     // Mock Fallback for local dev/testing
-    if (email === 'admin@ecologicafm.com.br' && password === 'admin') {
+    const lowerEmail = email.toLowerCase().trim()
+    const cleanPassword = password.trim()
+
+    if (lowerEmail === 'admin@ecologicafm.com.br' && cleanPassword === 'admin') {
       localStorage.setItem('ecologica_admin_token', 'mocked_admin_token')
+      localStorage.setItem('ecologica_admin_role', 'admin')
+      router.push('/admin/dashboard')
+    } else if (
+      (lowerEmail === 'locutor@ecologicafm.com.br' && cleanPassword === 'locutor') ||
+      (lowerEmail === 'valdir@ecologicafm.com.br' && cleanPassword === 'valdir') ||
+      (lowerEmail === 'bebeto@ecologicafm.com.br' && cleanPassword === 'bebeto') ||
+      (lowerEmail === 'miguel@ecologicafm.com.br' && cleanPassword === 'miguel') ||
+      (lowerEmail === 'carlinho@ecologicafm.com.br' && cleanPassword === 'carlinho')
+    ) {
+      localStorage.setItem('ecologica_admin_token', 'mocked_locutor_token')
+      localStorage.setItem('ecologica_admin_role', 'locutor')
       router.push('/admin/dashboard')
     } else {
-      setErrorMsg('E-mail ou senha incorretos. (Dica de teste: admin@ecologicafm.com.br / admin)')
+      setErrorMsg('E-mail ou senha incorretos. (Dica de teste: admin@ecologicafm.com.br / admin ou locutor@ecologicafm.com.br / locutor)')
     }
     setLoading(false)
   }

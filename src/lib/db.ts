@@ -272,6 +272,28 @@ const mockHistoricoMusicas = [
   { id: 'h3', titulo: 'Hotel California', artista: 'Eagles', capa_url: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&q=80&w=150', tocado_em: new Date(Date.now() - 900000).toISOString() }
 ]
 
+const getLocalData = <T>(key: string, defaultValue: T): T => {
+  if (typeof window === 'undefined') return defaultValue
+  try {
+    const item = localStorage.getItem(key)
+    if (item) return JSON.parse(item)
+    localStorage.setItem(key, JSON.stringify(defaultValue))
+    return defaultValue
+  } catch (err) {
+    console.error(`Error reading localStorage key ${key}:`, err)
+    return defaultValue
+  }
+}
+
+const setLocalData = (key: string, value: unknown): void => {
+  if (typeof window === 'undefined') return
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch (err) {
+    console.error(`Error writing localStorage key ${key}:`, err)
+  }
+}
+
 // --- DB CLIENT HELPER API ---
 export const db = {
   // Configurações
@@ -280,7 +302,16 @@ export const db = {
       const { data } = await supabase.from('configuracoes_gerais').select('*').single()
       if (data) return data
     }
-    return mockConfig
+    return getLocalData('ecologica_config', mockConfig)
+  },
+
+  async saveConfig(config: typeof mockConfig): Promise<typeof mockConfig> {
+    if (supabase) {
+      await supabase.from('configuracoes_gerais').upsert([config])
+    } else {
+      setLocalData('ecologica_config', config)
+    }
+    return config
   },
 
   // Locutores
@@ -289,10 +320,36 @@ export const db = {
       const { data } = await supabase.from('locutores').select('*')
       if (data) return data
     }
-    return mockLocutores
+    return getLocalData('ecologica_locutores', mockLocutores)
   },
 
-  // Programação
+  async saveLocutor(locutor: Locutor): Promise<Locutor> {
+    if (supabase) {
+      await supabase.from('locutores').upsert([locutor])
+    } else {
+      const list = getLocalData('ecologica_locutores', mockLocutores)
+      const index = list.findIndex(l => l.id === locutor.id)
+      if (index >= 0) {
+        list[index] = locutor
+      } else {
+        list.push(locutor)
+      }
+      setLocalData('ecologica_locutores', list)
+    }
+    return locutor
+  },
+
+  async deleteLocutor(id: string): Promise<void> {
+    if (supabase) {
+      await supabase.from('locutores').delete().eq('id', id)
+    } else {
+      const list = getLocalData('ecologica_locutores', mockLocutores)
+      const filtered = list.filter(l => l.id !== id)
+      setLocalData('ecologica_locutores', filtered)
+    }
+  },
+
+  // Programas
   async getProgramas(): Promise<Programa[]> {
     if (supabase) {
       const { data } = await supabase.from('programas').select('*, locutores(*)')
@@ -303,9 +360,45 @@ export const db = {
         }))
       }
     }
-    return mockProgramas
+    const localProgramas = getLocalData('ecologica_programas', mockProgramas)
+    const localLocutores = getLocalData('ecologica_locutores', mockLocutores)
+    return localProgramas.map(p => ({
+      ...p,
+      locutor: localLocutores.find(l => l.id === p.locutor_id)
+    }))
   },
 
+  async savePrograma(programa: Programa): Promise<Programa> {
+    if (supabase) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { locutor, ...rest } = programa
+      await supabase.from('programas').upsert([rest])
+    } else {
+      const list = getLocalData('ecologica_programas', mockProgramas)
+      const index = list.findIndex(p => p.id === programa.id)
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { locutor, ...cleanPrograma } = programa
+      if (index >= 0) {
+        list[index] = cleanPrograma
+      } else {
+        list.push(cleanPrograma)
+      }
+      setLocalData('ecologica_programas', list)
+    }
+    return programa
+  },
+
+  async deletePrograma(id: string): Promise<void> {
+    if (supabase) {
+      await supabase.from('programas').delete().eq('id', id)
+    } else {
+      const list = getLocalData('ecologica_programas', mockProgramas)
+      const filtered = list.filter(p => p.id !== id)
+      setLocalData('ecologica_programas', filtered)
+    }
+  },
+
+  // Grade Horária
   async getGrade(): Promise<GradeProgramacao[]> {
     if (supabase) {
       const { data } = await supabase.from('grade_programacao').select('*, programas(*, locutores(*))')
@@ -319,7 +412,48 @@ export const db = {
         }))
       }
     }
-    return mockGrade
+    const localGrade = getLocalData('ecologica_grade', mockGrade)
+    const localProgramas = getLocalData('ecologica_programas', mockProgramas)
+    const localLocutores = getLocalData('ecologica_locutores', mockLocutores)
+
+    return localGrade.map(g => {
+      const p = localProgramas.find(prog => prog.id === g.programa_id)
+      const loc = p ? localLocutores.find(l => l.id === p.locutor_id) : undefined
+      return {
+        ...g,
+        programa: p ? { ...p, locutor: loc } : undefined
+      }
+    })
+  },
+
+  async saveGrade(gradeItem: GradeProgramacao): Promise<GradeProgramacao> {
+    if (supabase) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { programa, ...rest } = gradeItem
+      await supabase.from('grade_programacao').upsert([rest])
+    } else {
+      const list = getLocalData('ecologica_grade', mockGrade)
+      const index = list.findIndex(g => g.id === gradeItem.id)
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { programa, ...cleanGrade } = gradeItem
+      if (index >= 0) {
+        list[index] = cleanGrade
+      } else {
+        list.push(cleanGrade)
+      }
+      setLocalData('ecologica_grade', list)
+    }
+    return gradeItem
+  },
+
+  async deleteGrade(id: string): Promise<void> {
+    if (supabase) {
+      await supabase.from('grade_programacao').delete().eq('id', id)
+    } else {
+      const list = getLocalData('ecologica_grade', mockGrade)
+      const filtered = list.filter(g => g.id !== id)
+      setLocalData('ecologica_grade', filtered)
+    }
   },
 
   getProgramaNoArAgora(grade: GradeProgramacao[]): GradeProgramacao | null {
@@ -348,7 +482,33 @@ export const db = {
       const { data } = await supabase.from('noticias').select('*').order('publicado_em', { ascending: false })
       if (data) return data
     }
-    return mockNoticias
+    return getLocalData('ecologica_noticias', mockNoticias)
+  },
+
+  async saveNoticia(noticia: Noticia): Promise<Noticia> {
+    if (supabase) {
+      await supabase.from('noticias').upsert([noticia])
+    } else {
+      const list = getLocalData('ecologica_noticias', mockNoticias)
+      const index = list.findIndex(n => n.id === noticia.id)
+      if (index >= 0) {
+        list[index] = noticia
+      } else {
+        list.unshift(noticia)
+      }
+      setLocalData('ecologica_noticias', list)
+    }
+    return noticia
+  },
+
+  async deleteNoticia(id: string): Promise<void> {
+    if (supabase) {
+      await supabase.from('noticias').delete().eq('id', id)
+    } else {
+      const list = getLocalData('ecologica_noticias', mockNoticias)
+      const filtered = list.filter(n => n.id !== id)
+      setLocalData('ecologica_noticias', filtered)
+    }
   },
 
   // Jornais parceiros
@@ -366,7 +526,33 @@ export const db = {
       const { data } = await supabase.from('patrocinadores').select('*').eq('ativo', true)
       if (data) return data
     }
-    return mockPatrocinadores
+    return getLocalData('ecologica_patrocinadores', mockPatrocinadores)
+  },
+
+  async savePatrocinador(patrocinador: Patrocinador): Promise<Patrocinador> {
+    if (supabase) {
+      await supabase.from('patrocinadores').upsert([patrocinador])
+    } else {
+      const list = getLocalData('ecologica_patrocinadores', mockPatrocinadores)
+      const index = list.findIndex(p => p.id === patrocinador.id)
+      if (index >= 0) {
+        list[index] = patrocinador
+      } else {
+        list.push(patrocinador)
+      }
+      setLocalData('ecologica_patrocinadores', list)
+    }
+    return patrocinador
+  },
+
+  async deletePatrocinador(id: string): Promise<void> {
+    if (supabase) {
+      await supabase.from('patrocinadores').delete().eq('id', id)
+    } else {
+      const list = getLocalData('ecologica_patrocinadores', mockPatrocinadores)
+      const filtered = list.filter(p => p.id !== id)
+      setLocalData('ecologica_patrocinadores', filtered)
+    }
   },
 
   // Banners
@@ -380,7 +566,73 @@ export const db = {
         }))
       }
     }
-    return mockBanners
+    const localBanners = getLocalData('ecologica_banners', mockBanners)
+    const localPatrocinadores = getLocalData('ecologica_patrocinadores', mockPatrocinadores)
+    return localBanners.map(b => ({
+      ...b,
+      patrocinador: localPatrocinadores.find(p => p.id === b.patrocinador_id)
+    }))
+  },
+
+  async saveBanner(banner: Banner): Promise<Banner> {
+    if (supabase) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { patrocinador, ...rest } = banner
+      await supabase.from('banners').upsert([rest])
+    } else {
+      const list = getLocalData('ecologica_banners', mockBanners)
+      const index = list.findIndex(b => b.id === banner.id)
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { patrocinador, ...cleanBanner } = banner
+      if (index >= 0) {
+        list[index] = cleanBanner
+      } else {
+        list.push(cleanBanner)
+      }
+      setLocalData('ecologica_banners', list)
+    }
+    return banner
+  },
+
+  async deleteBanner(id: string): Promise<void> {
+    if (supabase) {
+      await supabase.from('banners').delete().eq('id', id)
+    } else {
+      const list = getLocalData('ecologica_banners', mockBanners)
+      const filtered = list.filter(b => b.id !== id)
+      setLocalData('ecologica_banners', filtered)
+    }
+  },
+
+  // Backup & Import/Export
+  exportBackupData(): string {
+    const data = {
+      config: getLocalData('ecologica_config', mockConfig),
+      locutores: getLocalData('ecologica_locutores', mockLocutores),
+      programas: getLocalData('ecologica_programas', mockProgramas),
+      grade: getLocalData('ecologica_grade', mockGrade),
+      noticias: getLocalData('ecologica_noticias', mockNoticias),
+      patrocinadores: getLocalData('ecologica_patrocinadores', mockPatrocinadores),
+      banners: getLocalData('ecologica_banners', mockBanners),
+    }
+    return JSON.stringify(data, null, 2)
+  },
+
+  importBackupData(jsonString: string): boolean {
+    try {
+      const data = JSON.parse(jsonString)
+      if (data.config) setLocalData('ecologica_config', data.config)
+      if (data.locutores) setLocalData('ecologica_locutores', data.locutores)
+      if (data.programas) setLocalData('ecologica_programas', data.programas)
+      if (data.grade) setLocalData('ecologica_grade', data.grade)
+      if (data.noticias) setLocalData('ecologica_noticias', data.noticias)
+      if (data.patrocinadores) setLocalData('ecologica_patrocinadores', data.patrocinadores)
+      if (data.banners) setLocalData('ecologica_banners', data.banners)
+      return true
+    } catch (err) {
+      console.error('Erro ao importar backup:', err)
+      return false
+    }
   },
 
   // Eventos
