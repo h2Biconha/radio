@@ -307,7 +307,10 @@ export const db = {
 
   async saveConfig(config: typeof mockConfig): Promise<typeof mockConfig> {
     if (supabase) {
-      await supabase.from('configuracoes_gerais').upsert([config])
+      const { error } = await supabase.from('configuracoes_gerais').upsert([config])
+      if (error) {
+        console.error('Erro ao salvar configuracoes no Supabase:', error)
+      }
     } else {
       setLocalData('ecologica_config', config)
     }
