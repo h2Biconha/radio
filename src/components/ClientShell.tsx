@@ -13,6 +13,7 @@ import {
   Mail,
   Radio
 } from 'lucide-react'
+import { db } from '@/lib/db'
 
 interface ClientShellProps {
   children: React.ReactNode
@@ -27,17 +28,18 @@ interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
 }
 
-const whatsappConfig = {
-  numero: '5532999999999',
-  mensagem: 'Olá! Estou ouvindo a Ecológica FM de São João del-Rei e gostaria de mandar um recado!'
-}
-
 export default function ClientShell({ children }: ClientShellProps) {
   const pathname = usePathname()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [showInstallBtn, setShowInstallBtn] = useState(false)
   const [showCookieBanner, setShowCookieBanner] = useState(false)
+  const [config, setConfig] = useState<any>(null)
+
+  // Fetch settings
+  useEffect(() => {
+    db.getConfig().then(setConfig).catch(err => console.error(err))
+  }, [])
 
   // Check if admin path
   const isAdmin = pathname.startsWith('/admin')
@@ -149,7 +151,7 @@ export default function ClientShell({ children }: ClientShellProps) {
                 Rádio Ecológica
               </span>
               <span className="text-[10px] font-bold text-[#009E49] tracking-widest mt-[-2px]">
-                FM 98.7
+                {config?.site_slogan || 'FM 98.7'}
               </span>
             </div>
           </Link>
@@ -252,12 +254,12 @@ export default function ClientShell({ children }: ClientShellProps) {
                   Rádio Ecológica
                 </span>
                 <span className="text-[10px] font-bold text-[#009E49] tracking-widest mt-[-2px]">
-                  FM 98.7
+                  {config?.site_slogan || 'FM 98.7'}
                 </span>
               </div>
             </div>
             <p className="text-xs text-neutral-400 leading-relaxed max-w-sm">
-              Sintonize na frequência verde da nossa região. Cultura, notícias locais, preservação ambiental e a melhor seleção musical direta de São João del-Rei e do Campo das Vertentes.
+              {config?.site_slogan_completo || 'Sintonize na frequência verde da nossa região. Cultura, notícias locais, preservação ambiental e a melhor seleção musical direta de São João del-Rei e do Campo das Vertentes.'}
             </p>
             <div className="flex items-center space-x-2 text-[11px] text-neutral-500 font-bold uppercase tracking-wider">
               <Radio className="w-3.5 h-3.5 text-[#009E49]" />
@@ -319,20 +321,20 @@ export default function ClientShell({ children }: ClientShellProps) {
               <li className="flex items-start space-x-2.5">
                 <MapPin className="w-4 h-4 text-[#009E49] mt-0.5 flex-shrink-0" />
                 <span className="text-neutral-400">
-                  Rua Getúlio Vargas, Centro Histórico, São João del-Rei - MG, CEP 36300-000
+                  {config?.site_endereco || 'Rua Getúlio Vargas, Centro Histórico, São João del-Rei - MG, CEP 36300-000'}
                 </span>
               </li>
               <li className="flex items-center space-x-2.5">
                 <Phone className="w-4 h-4 text-[#009E49] flex-shrink-0" />
-                <span className="text-neutral-400">(32) 3371-XXXX</span>
+                <span className="text-neutral-400">{config?.site_telefone || '(32) 3371-XXXX'}</span>
               </li>
               <li className="flex items-center space-x-2.5">
                 <MessageCircle className="w-4 h-4 text-[#009E49] flex-shrink-0" />
-                <span className="text-neutral-400">WhatsApp: (32) 99999-9999</span>
+                <span className="text-neutral-400">WhatsApp: {config?.whatsapp_numero || '(32) 99999-9999'}</span>
               </li>
               <li className="flex items-center space-x-2.5">
                 <Mail className="w-4 h-4 text-[#009E49] flex-shrink-0" />
-                <span className="text-neutral-400">contato@radioecologicafm.com.br</span>
+                <span className="text-neutral-400">{config?.site_email || 'contato@radioecologicafm.com.br'}</span>
               </li>
             </ul>
           </div>
@@ -347,7 +349,7 @@ export default function ClientShell({ children }: ClientShellProps) {
             </p>
             <div className="flex items-center space-x-3.5">
               <a 
-                href="https://instagram.com" 
+                href={config?.site_instagram || "https://instagram.com"} 
                 target="_blank" 
                 rel="noopener noreferrer"
                 className="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#009E49] text-white flex items-center justify-center transition-all hover:scale-105"
@@ -358,7 +360,7 @@ export default function ClientShell({ children }: ClientShellProps) {
                 </svg>
               </a>
               <a 
-                href="https://facebook.com" 
+                href={config?.site_facebook || "https://facebook.com"} 
                 target="_blank" 
                 rel="noopener noreferrer"
                 className="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#009E49] text-white flex items-center justify-center transition-all hover:scale-105"
@@ -369,7 +371,7 @@ export default function ClientShell({ children }: ClientShellProps) {
                 </svg>
               </a>
               <a 
-                href="https://youtube.com" 
+                href={config?.site_youtube || "https://youtube.com"} 
                 target="_blank" 
                 rel="noopener noreferrer"
                 className="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#009E49] text-white flex items-center justify-center transition-all hover:scale-105"
@@ -410,7 +412,7 @@ export default function ClientShell({ children }: ClientShellProps) {
 
       {/* FLOATING WHATSAPP BUTTON */}
       <a
-        href={`https://wa.me/${whatsappConfig.numero}?text=${encodeURIComponent(whatsappConfig.mensagem)}`}
+        href={`https://wa.me/${config?.whatsapp_numero || '5532999999999'}?text=${encodeURIComponent(config?.whatsapp_mensagem_padrao || 'Olá! Estou ouvindo a Ecológica FM de São João del-Rei e gostaria de mandar um recado!')}`}
         target="_blank"
         rel="noopener noreferrer"
         className="fixed right-6 bottom-6 z-40 w-14 h-14 bg-[#25D366] hover:bg-[#20ba5a] rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-all duration-200 group cursor-pointer"

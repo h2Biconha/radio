@@ -27,6 +27,29 @@ export default function HomePage() {
   const [articlesParceiros, setArticlesParceiros] = useState<ArticleParceiro[]>([])
   const [selectedNoticia, setSelectedNoticia] = useState<Noticia | null>(null)
 
+  // Helper to detect video file extensions in banners
+  const isVideoUrl = (url: string): boolean => {
+    if (!url) return false
+    const cleanUrl = url.toLowerCase().split('?')[0]
+    return cleanUrl.endsWith('.mp4') || cleanUrl.endsWith('.webm') || cleanUrl.endsWith('.ogg') || cleanUrl.includes('/uploads/video_')
+  }
+
+  // Increment view count when opening a news item
+  const handleOpenNoticia = async (noticia: Noticia) => {
+    setSelectedNoticia(noticia)
+    try {
+      const updated = {
+        ...noticia,
+        visualizacoes: noticia.visualizacoes + 1
+      }
+      await db.saveNoticia(updated)
+      // Update state to render updated view count in real time
+      setNoticias(prev => prev.map(n => n.id === noticia.id ? updated : n))
+    } catch (err) {
+      console.error('Erro ao registrar visualização de notícia:', err)
+    }
+  }
+
   // Load Initial Data
   useEffect(() => {
     // Fetch noticias
@@ -92,7 +115,7 @@ export default function HomePage() {
             </div>
           </div>
           <button 
-            onClick={() => setSelectedNoticia(urgentNews)}
+            onClick={() => handleOpenNoticia(urgentNews)}
             className="flex-shrink-0 bg-white text-red-600 hover:bg-neutral-100 text-xs font-bold py-1 px-3.5 rounded-full transition-colors cursor-pointer ml-3 flex items-center space-x-1"
           >
             <span>Ler</span>
@@ -180,12 +203,23 @@ export default function HomePage() {
             onClick={() => db.registrarClickBanner(bannerEntrePlayerNoticias.id)}
             className="block w-full overflow-hidden rounded-3xl border border-neutral-200/50 shadow-xs hover:opacity-95 hover:scale-[1.002] transition-all"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img 
-              src={bannerEntrePlayerNoticias.imagem_url} 
-              alt="Publicidade" 
-              className="w-full h-auto object-cover max-h-[160px]"
-            />
+            {isVideoUrl(bannerEntrePlayerNoticias.imagem_url) ? (
+              <video 
+                src={bannerEntrePlayerNoticias.imagem_url} 
+                autoPlay 
+                loop 
+                muted 
+                playsInline 
+                className="w-full h-auto object-cover max-h-[160px]"
+              />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img 
+                src={bannerEntrePlayerNoticias.imagem_url} 
+                alt="Publicidade" 
+                className="w-full h-auto object-cover max-h-[160px]"
+              />
+            )}
           </a>
         </section>
       )}
@@ -264,7 +298,7 @@ export default function HomePage() {
           {latestNews.map(noticia => (
             <div 
               key={noticia.id}
-              onClick={() => setSelectedNoticia(noticia)}
+              onClick={() => handleOpenNoticia(noticia)}
               className="bg-white rounded-2xl overflow-hidden border border-neutral-200/60 group hover:border-[#009E49]/40 cursor-pointer shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between"
             >
               <div className="space-y-3.5">
@@ -310,12 +344,23 @@ export default function HomePage() {
             onClick={() => db.registrarClickBanner(bannerEntreNoticias.id)}
             className="block w-full overflow-hidden rounded-3xl border border-neutral-200/50 shadow-xs hover:opacity-95 hover:scale-[1.002] transition-all"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img 
-              src={bannerEntreNoticias.imagem_url} 
-              alt="Publicidade" 
-              className="w-full h-auto object-cover max-h-[160px]"
-            />
+            {isVideoUrl(bannerEntreNoticias.imagem_url) ? (
+              <video 
+                src={bannerEntreNoticias.imagem_url} 
+                autoPlay 
+                loop 
+                muted 
+                playsInline 
+                className="w-full h-auto object-cover max-h-[160px]"
+              />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img 
+                src={bannerEntreNoticias.imagem_url} 
+                alt="Publicidade" 
+                className="w-full h-auto object-cover max-h-[160px]"
+              />
+            )}
           </a>
         </section>
       )}
@@ -387,12 +432,23 @@ export default function HomePage() {
             onClick={() => db.registrarClickBanner(bannerTopoCabecalho.id)}
             className="block w-full overflow-hidden rounded-2xl border border-neutral-200/50 shadow-sm hover:opacity-95 transition-all"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img 
-              src={bannerTopoCabecalho.imagem_url} 
-              alt="Publicidade" 
-              className="w-full h-auto object-cover max-h-[140px]"
-            />
+            {isVideoUrl(bannerTopoCabecalho.imagem_url) ? (
+              <video 
+                src={bannerTopoCabecalho.imagem_url} 
+                autoPlay 
+                loop 
+                muted 
+                playsInline 
+                className="w-full h-auto object-cover max-h-[140px]"
+              />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img 
+                src={bannerTopoCabecalho.imagem_url} 
+                alt="Publicidade" 
+                className="w-full h-auto object-cover max-h-[140px]"
+              />
+            )}
           </a>
         </section>
       )}

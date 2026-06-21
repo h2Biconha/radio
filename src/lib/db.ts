@@ -722,11 +722,9 @@ export const db = {
   // Banner metrics (clicks & impressions)
   async registrarClickBanner(bannerId: string) {
     if (supabase) {
-      // Incrementar em metricas_banners_diarias
       const dataHoje = new Date().toISOString().split('T')[0]
       const { error } = await supabase.rpc('incrementar_click_banner', { banner_id: bannerId, data_dia: dataHoje })
       if (error) {
-        // Fallback se rpc não estiver configurado
         await supabase.from('metricas_banners_diarias').upsert({
           banner_id: bannerId,
           data: dataHoje,
@@ -734,6 +732,10 @@ export const db = {
           impressoes: 1
         }, { onConflict: 'banner_id,data' })
       }
+    } else {
+      const clicks = getLocalData<Record<string, number>>('ecologica_banner_clicks', {})
+      clicks[bannerId] = (clicks[bannerId] || 0) + 1
+      setLocalData('ecologica_banner_clicks', clicks)
     }
     console.log(`Clique registrado para banner ${bannerId}`)
   },
@@ -742,8 +744,22 @@ export const db = {
     if (supabase) {
       const dataHoje = new Date().toISOString().split('T')[0]
       await supabase.rpc('incrementar_impressao_banner', { banner_id: bannerId, data_dia: dataHoje })
+    } else {
+      const impressions = getLocalData<Record<string, number>>('ecologica_banner_impressions', {})
+      impressions[bannerId] = (impressions[bannerId] || 0) + 1
+      setLocalData('ecologica_banner_impressions', impressions)
     }
     console.log(`Impressão registrada para banner ${bannerId}`)
+  },
+
+  getBannerClicks(bannerId: string): number {
+    const clicks = getLocalData<Record<string, number>>('ecologica_banner_clicks', {})
+    return clicks[bannerId] || 0
+  },
+
+  getBannerImpressions(bannerId: string): number {
+    const impressions = getLocalData<Record<string, number>>('ecologica_banner_impressions', {})
+    return impressions[bannerId] || 0
   }
 }
 
@@ -757,5 +773,13 @@ const mockConfig = {
   spotify_track_id: '',
   spotify_track_title: '',
   spotify_track_artist: '',
-  spotify_track_cover: ''
+  spotify_track_cover: '',
+  site_slogan: 'FM 98.7',
+  site_slogan_completo: 'Sintonize na frequência verde da nossa região. Cultura, notícias locais, preservação ambiental e a melhor seleção musical direta de São João del-Rei e do Campo das Vertentes.',
+  site_telefone: '(32) 3371-XXXX',
+  site_email: 'contato@radioecologicafm.com.br',
+  site_endereco: 'Rua Getúlio Vargas, Centro Histórico, São João del-Rei - MG, CEP 36300-000',
+  site_instagram: 'https://instagram.com',
+  site_facebook: 'https://facebook.com',
+  site_youtube: 'https://youtube.com'
 }

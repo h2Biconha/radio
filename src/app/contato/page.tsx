@@ -1,13 +1,19 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { MapPin, Phone, Mail, Send, MessageCircle, Layers, ArrowLeft } from 'lucide-react'
+import { db } from '@/lib/db'
 
 export default function ContatoPage() {
   const [contactName, setContactName] = useState('')
   const [contactMsg, setContactMsg] = useState('')
   const [contactSuccess, setContactSuccess] = useState(false)
+  const [config, setConfig] = useState<any>(null)
+
+  useEffect(() => {
+    db.getConfig().then(setConfig).catch(err => console.error(err))
+  }, [])
 
   const handleContactSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -57,7 +63,7 @@ export default function ContatoPage() {
                 </div>
                 <div>
                   <span className="font-bold text-[#1C2421] block text-xs">Estúdio Físico</span>
-                  <span className="text-xs text-neutral-500">Rua Ministro Gabriel Passos, Centro - São João del-Rei, MG</span>
+                  <span className="text-xs text-neutral-500">{config?.site_endereco || 'Rua Ministro Gabriel Passos, Centro - São João del-Rei, MG'}</span>
                 </div>
               </div>
 
@@ -66,8 +72,8 @@ export default function ContatoPage() {
                   <Phone className="w-4.5 h-4.5" />
                 </div>
                 <div>
-                  <span className="font-bold text-[#1C2421] block text-xs">WhatsApp Comercial</span>
-                  <span className="text-xs text-neutral-500">(32) 99999-9999</span>
+                  <span className="font-bold text-[#1C2421] block text-xs">WhatsApp / Telefone</span>
+                  <span className="text-xs text-neutral-500">{config?.whatsapp_numero || '(32) 99999-9999'}</span>
                 </div>
               </div>
 
@@ -77,7 +83,7 @@ export default function ContatoPage() {
                 </div>
                 <div>
                   <span className="font-bold text-[#1C2421] block text-xs">E-mail de Contato</span>
-                  <span className="text-xs text-neutral-500">contato@ecologicafm.com.br</span>
+                  <span className="text-xs text-neutral-500">{config?.site_email || 'contato@ecologicafm.com.br'}</span>
                 </div>
               </div>
             </div>
@@ -87,10 +93,22 @@ export default function ContatoPage() {
           <div className="pt-4 border-t border-neutral-100 space-y-2">
             <span className="text-[10px] uppercase font-bold text-neutral-400 block tracking-wider">Siga-nos nas redes</span>
             <div className="flex items-center space-x-3">
-              <a href="#" className="w-9 h-9 rounded-full bg-[#F4F6F4] hover:bg-[#009E49] hover:text-white text-[#66706B] flex items-center justify-center transition-colors">
+              <a 
+                href={config?.site_instagram || "https://instagram.com"} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="w-9 h-9 rounded-full bg-[#F4F6F4] hover:bg-[#009E49] hover:text-white text-[#66706B] flex items-center justify-center transition-colors"
+                title="Instagram"
+              >
                 <MessageCircle className="w-5 h-5" />
               </a>
-              <a href="#" className="w-9 h-9 rounded-full bg-[#F4F6F4] hover:bg-[#009E49] hover:text-white text-[#66706B] flex items-center justify-center transition-colors">
+              <a 
+                href={config?.site_facebook || "https://facebook.com"} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="w-9 h-9 rounded-full bg-[#F4F6F4] hover:bg-[#009E49] hover:text-white text-[#66706B] flex items-center justify-center transition-colors"
+                title="Facebook"
+              >
                 <Layers className="w-5 h-5" />
               </a>
             </div>
