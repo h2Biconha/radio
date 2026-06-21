@@ -272,39 +272,101 @@ export default function AdminDashboard() {
     })
   }, [])
 
-  // Extract access token from URL hash on mount
+  const refreshSpotifyToken = async (refreshToken: string) => {
+    try {
+      const res = await fetch('/api/spotify-token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken })
+      })
+      if (!res.ok) {
+        throw new Error('Falha ao renovar token')
+      }
+      const data = await res.json()
+      const newToken = data.access_token
+      setSpotifyAccessToken(newToken)
+      localStorage.setItem('spotify_broadcaster_token', newToken)
+      if (data.refresh_token) {
+        localStorage.setItem('spotify_refresh_token', data.refresh_token)
+      }
+      return newToken
+    } catch (err) {
+      console.error('Erro ao renovar token:', err)
+      setSpotifyAccessToken(null)
+      localStorage.removeItem('spotify_broadcaster_token')
+      localStorage.removeItem('spotify_refresh_token')
+      setSpotifyStatusMsg('Sessão expirada. Conecte novamente.')
+      return null
+    }
+  }
+
+  // Extract access token or code from URL query params on mount
   useEffect(() => {
     if (typeof window === 'undefined') return
     const timer = setTimeout(() => {
-      const hash = window.location.hash
-      if (hash && hash.includes('access_token=')) {
-        const params = new URLSearchParams(hash.substring(1))
-        const token = params.get('access_token')
-        if (token) {
+      const urlParams = new URLSearchParams(window.location.search)
+      const code = urlParams.get('code')
+      
+      if (code) {
+        setSpotifyStatusMsg('Autenticando com o Spotify...')
+        const redirectUri = window.location.origin + '/admin/dashboard'
+        
+        fetch('/api/spotify-token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, redirectUri })
+        })
+        .then(async (res) => {
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}))
+            throw new Error(errData.error || 'Erro na autenticação')
+          }
+          return res.json()
+        })
+        .then((data) => {
+          const token = data.access_token
+          const refresh = data.refresh_token
+          
           setSpotifyAccessToken(token)
           localStorage.setItem('spotify_broadcaster_token', token)
+          if (refresh) {
+            localStorage.setItem('spotify_refresh_token', refresh)
+          }
           setSpotifyStatusMsg('Autenticado com sucesso no Spotify!')
           
           fetch('https://api.spotify.com/v1/me', {
             headers: { Authorization: `Bearer ${token}` }
           })
-          .then(res => res.json())
+          .then(r => r.json())
           .then(u => setSpotifyUser(u.display_name || u.id))
           .catch(err => console.error(err))
-        }
+        })
+        .catch((err) => {
+          console.error('Erro ao trocar token:', err)
+          setSpotifyStatusMsg('Falha ao autenticar com o Spotify.')
+        })
+        
         window.history.replaceState(null, '', window.location.pathname)
       } else {
         const storedToken = localStorage.getItem('spotify_broadcaster_token')
+        const refreshToken = localStorage.getItem('spotify_refresh_token')
         if (storedToken) {
           setSpotifyAccessToken(storedToken)
           fetch('https://api.spotify.com/v1/me', {
             headers: { Authorization: `Bearer ${storedToken}` }
           })
-          .then(res => res.json())
+          .then(res => {
+            if (!res.ok) throw new Error('Token expirado')
+            return res.json()
+          })
           .then(u => setSpotifyUser(u.display_name || u.id))
           .catch(() => {
-            localStorage.removeItem('spotify_broadcaster_token')
-            setSpotifyAccessToken(null)
+            if (refreshToken) {
+              refreshSpotifyToken(refreshToken)
+            } else {
+              localStorage.removeItem('spotify_broadcaster_token')
+              setSpotifyAccessToken(null)
+            }
           })
         }
       }
@@ -325,8 +387,42 @@ export default function AdminDashboard() {
           return
         }
         if (res.status === 401) {
-          setSpotifyAccessToken(null)
-          localStorage.removeItem('spotify_broadcaster_token')
+          const refreshToken = localStorage.getItem('spotify_refresh_token')
+          if (refreshToken) {
+            const newToken = await refreshSpotifyToken(refreshToken)
+            if (newToken) {
+              const retryRes = await fetch('https://api.spotify.com/v1/me/player/currently-playing', {
+                headers: { Authorization: `Bearer ${newToken}` }
+              })
+              if (retryRes.status === 200) {
+                const data = await retryRes.json()
+                if (data && data.item) {
+                  const track = data.item
+                  const trackId = track.id
+                  const title = track.name
+                  const artist = track.artists.map((a: { name: string }) => a.name).join(', ')
+                  const cover = track.album.images?.[0]?.url || ''
+                  
+                  setSpotifyNowPlaying({ title, artist, cover })
+
+                  const cfg = await db.getConfig()
+                  if (cfg.spotify_track_id !== trackId || !cfg.spotify_is_active) {
+                    await db.saveConfig({
+                      ...cfg,
+                      spotify_is_active: true,
+                      spotify_track_id: trackId,
+                      spotify_track_title: title,
+                      spotify_track_artist: artist,
+                      spotify_track_cover: cover
+                    })
+                  }
+                }
+              }
+            }
+          } else {
+            setSpotifyAccessToken(null)
+            localStorage.removeItem('spotify_broadcaster_token')
+          }
           return
         }
         const data = await res.json()
@@ -414,12 +510,12 @@ export default function AdminDashboard() {
     }
   }
 
-  // Redirect to Spotify Auth for Implicit Flow
+  // Redirect to Spotify Auth for Code Flow
   const handleSpotifyConnect = () => {
     if (typeof window === 'undefined') return
     const redirectUri = encodeURIComponent(window.location.origin + '/admin/dashboard')
     const scopes = encodeURIComponent('user-read-currently-playing user-read-playback-state')
-    const authUrl = `https://accounts.spotify.com/authorize?client_id=${spotifyClientId}&response_type=token&redirect_uri=${redirectUri}&scope=${scopes}`
+    const authUrl = `https://accounts.spotify.com/authorize?client_id=${spotifyClientId}&response_type=code&redirect_uri=${redirectUri}&scope=${scopes}`
     window.location.href = authUrl
   }
 
