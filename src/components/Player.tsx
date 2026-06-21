@@ -31,7 +31,7 @@ export default function Player() {
   const [currentTrack, setCurrentTrack] = useState({
     title: 'Carregando...',
     artist: 'Rádio Ecológica FM',
-    coverUrl: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&q=80&w=300',
+    coverUrl: '/logo-radio.png',
     isLive: true
   })
   const [historico, setHistorico] = useState<PlayerHistoryItem[]>([])
@@ -45,19 +45,24 @@ export default function Player() {
     artist: '',
     coverUrl: ''
   })
+  const [logoUrl, setLogoUrl] = useState('/logo-radio.png')
   
   const audioRef = useRef<HTMLAudioElement | null>(null)
   
   const [streamPrincipal, setStreamPrincipal] = useState('https://server06.srvsh.com.br:7440/;')
   const [streamReserva, setStreamReserva] = useState('https://server06.srvsh.com.br:7440/;')
 
-  // Load stream URLs from database config
+  // Load stream URLs and logo from database config
   useEffect(() => {
     db.getConfig().then(cfg => {
       const main = cfg.streaming_principal.endsWith(';') ? cfg.streaming_principal : cfg.streaming_principal + ';'
       const backup = cfg.streaming_reserva.endsWith(';') ? cfg.streaming_reserva : cfg.streaming_reserva + ';'
       setStreamPrincipal(main)
       setStreamReserva(backup)
+      
+      if (cfg.logo_url) {
+        setLogoUrl(cfg.logo_url)
+      }
       
       // Initial Spotify load
       setSpotifyActive(!!cfg.spotify_is_active)
@@ -78,6 +83,9 @@ export default function Player() {
       try {
         const cfg = await db.getConfig()
         setSpotifyActive(!!cfg.spotify_is_active)
+        if (cfg.logo_url) {
+          setLogoUrl(cfg.logo_url)
+        }
         if (cfg.spotify_is_active && cfg.spotify_track_title) {
           setSpotifyTrack({
             id: cfg.spotify_track_id || '',
@@ -107,6 +115,29 @@ export default function Player() {
         spotifyId: spotifyTrack.id
       }
     }
+
+    // Check if the stream track has generic live keywords or is loading
+    const titleLower = (currentTrack.title || '').toLowerCase()
+    const artistLower = (currentTrack.artist || '').toLowerCase()
+    
+    const isGenericLive = 
+      !currentTrack.title || 
+      titleLower.includes('live broadcast') || 
+      titleLower.includes('ao vivo') || 
+      artistLower.includes('ao vivo') ||
+      titleLower === 'carregando...'
+
+    if (isGenericLive) {
+      return {
+        title: 'Programação Gravada',
+        artist: 'Ecológica FM 98.7',
+        coverUrl: logoUrl,
+        isLive: false,
+        isSpotify: false,
+        spotifyId: ''
+      }
+    }
+
     return {
       title: currentTrack.title,
       artist: currentTrack.artist,
@@ -115,7 +146,7 @@ export default function Player() {
       isSpotify: false,
       spotifyId: ''
     }
-  }, [spotifyActive, spotifyTrack, currentTrack])
+  }, [spotifyActive, spotifyTrack, currentTrack, logoUrl])
 
   // Fetch Metadata & Last Played History
   useEffect(() => {
