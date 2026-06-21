@@ -267,7 +267,7 @@ export default function Player() {
       />
 
       {/* HERO PLAYER CARD - MOCKUP STYLE (Beige, Sand tone) */}
-      <div className="w-full bg-[#EFECE6] rounded-[32px] p-6 md:p-8 shadow-sm flex flex-col md:flex-row items-center gap-6 md:gap-8 transition-all relative overflow-hidden select-none border border-neutral-200/20">
+      <div className="w-full bg-[#EFECE6] rounded-[36px] p-6 md:p-8 shadow-xl shadow-black/[0.03] flex flex-col md:flex-row items-center gap-6 md:gap-8 transition-premium relative overflow-hidden select-none border border-white/40">
         
         {/* Leaf design accent in card background */}
         <div className="absolute -bottom-10 -right-10 w-40 h-40 opacity-5 pointer-events-none">
@@ -277,7 +277,7 @@ export default function Player() {
         </div>
 
         {/* Left Side: Album Cover */}
-        <div className="w-48 h-48 md:w-56 md:h-56 rounded-2xl overflow-hidden shadow-md bg-neutral-200 flex-shrink-0 relative group">
+        <div className={`w-48 h-48 md:w-56 md:h-56 rounded-[28px] overflow-hidden bg-neutral-200 flex-shrink-0 relative group transition-premium ${isPlaying ? (displayTrack.isSpotify ? 'glow-spotify border-2 border-emerald-500/20' : 'glow-live border-2 border-red-500/20') : 'border border-black/5 shadow-md'}`}>
           {displayTrack.isSpotify && displayTrack.spotifyId ? (
             <a 
               href={`spotify:track:${displayTrack.spotifyId}`}
@@ -288,10 +288,10 @@ export default function Player() {
               <img 
                 src={displayTrack.coverUrl} 
                 alt="Capa do álbum" 
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                <span className="text-[10px] text-white font-bold bg-emerald-600 px-3 py-1 rounded-full uppercase tracking-wider">
+                <span className="text-[10px] text-white font-bold bg-emerald-600 px-3 py-1 rounded-full uppercase tracking-wider shadow-lg">
                   Abrir no Spotify
                 </span>
               </div>
@@ -302,7 +302,7 @@ export default function Player() {
               <img 
                 src={displayTrack.coverUrl} 
                 alt="Capa do álbum" 
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               {displayTrack.isLive && (
                 <div className="absolute inset-0 bg-black/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
@@ -338,7 +338,7 @@ export default function Player() {
                 className="block hover:text-emerald-600 transition-colors cursor-pointer group"
                 title="Clique para ouvir no aplicativo Spotify do seu PC"
               >
-                <h2 className="text-2xl md:text-3xl lg:text-4xl font-black text-[#1C2421] leading-tight line-clamp-2 group-hover:underline">
+                <h2 className="text-2xl md:text-3xl lg:text-4xl font-black text-[#1C2421] leading-tight line-clamp-2 group-hover:underline decoration-emerald-500 decoration-2">
                   {displayTrack.title}
                 </h2>
               </a>
@@ -349,7 +349,7 @@ export default function Player() {
             )}
 
             {/* Artist Name */}
-            <p className="text-base font-medium text-[#66706B]">
+            <p className="text-base font-semibold text-[#66706B]">
               {displayTrack.artist}
             </p>
           </div>
@@ -359,7 +359,7 @@ export default function Player() {
             {/* Main Play Button */}
             <button 
               onClick={togglePlay}
-              className="w-16 h-16 rounded-full bg-[#009E49] hover:bg-[#00B855] text-white flex items-center justify-center shadow-lg hover:scale-105 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#009E49]/40"
+              className="w-16 h-16 rounded-full bg-[#009E49] hover:bg-[#00B855] text-white flex items-center justify-center shadow-lg shadow-[#009E49]/20 hover:scale-105 active:scale-95 transition-premium cursor-pointer focus:outline-none focus:ring-4 focus:ring-[#009E49]/30"
               title={isPlaying ? 'Pausar' : 'Ouvir Rádio'}
             >
               {isPlaying ? (
@@ -372,7 +372,7 @@ export default function Player() {
             {/* Mute Toggle */}
             <button 
               onClick={() => setIsMuted(!isMuted)}
-              className="p-3 rounded-full hover:bg-black/5 text-[#66706B] hover:text-[#1C2421] transition-colors cursor-pointer focus:outline-none"
+              className="p-3 rounded-full hover:bg-black/5 text-[#66706B] hover:text-[#1C2421] transition-premium hover:scale-105 active:scale-95 cursor-pointer focus:outline-none"
               title={isMuted ? 'Ativar som' : 'Mutar'}
             >
               {isMuted || volume === 0 ? (
@@ -393,16 +393,16 @@ export default function Player() {
                 setVolume(parseFloat(e.target.value))
                 if (isMuted) setIsMuted(false)
               }}
-              className="w-24 md:w-32 accent-[#009E49] bg-neutral-300 h-1.5 rounded-lg appearance-none cursor-pointer focus:outline-none"
+              className="w-24 md:w-32 premium-slider focus:outline-none"
               title="Ajustar Volume"
             />
 
             {/* History Toggle Button */}
             <button 
               onClick={() => setShowHistory(!showHistory)}
-              className={`p-3 rounded-full transition-colors flex items-center space-x-1.5 text-xs font-bold ${
+              className={`p-3 px-4 rounded-full transition-premium flex items-center space-x-1.5 text-xs font-extrabold active:scale-95 ${
                 showHistory 
-                  ? 'bg-[#009E49] text-white' 
+                  ? 'bg-[#009E49] text-white shadow-md shadow-[#009E49]/20' 
                   : 'hover:bg-black/5 text-[#66706B] hover:text-[#1C2421]'
               } cursor-pointer focus:outline-none`}
               title="Músicas tocadas recentemente"

@@ -20,20 +20,20 @@ export default function Institutional() {
     <div id="institucional" className="space-y-8 scroll-mt-24">
       
       {/* 1. About the Radio */}
-      <div className="bg-white border border-neutral-200/60 p-6 md:p-8 rounded-[24px] shadow-sm glass">
+      <div className="bg-white/70 backdrop-blur-xl border border-white/50 p-6 md:p-8 rounded-[36px] shadow-xl shadow-black/[0.02]">
         <div className="flex items-center space-x-3 mb-5 border-b border-neutral-100 pb-4">
-          <div className="p-2 bg-[#009E49]/10 rounded-xl">
+          <div className="p-2.5 bg-[#009E49]/10 rounded-xl">
             <Radio className="w-6 h-6 text-[#009E49]" />
           </div>
           <div>
-            <h3 className="font-extrabold text-lg text-[#1C2421]">
+            <h3 className="font-black text-lg text-[#1C2421] uppercase tracking-wide">
               {config?.sobre_titulo || 'Sobre a Ecológica FM 98,7'}
             </h3>
-            <p className="text-xs text-neutral-500">Uma história de conexão, cultura e tradição no Campo das Vertentes.</p>
+            <p className="text-xs text-neutral-500 font-medium">Uma história de conexão, cultura e tradição no Campo das Vertentes.</p>
           </div>
         </div>
 
-        <div className="space-y-4 text-xs text-neutral-600 leading-relaxed whitespace-pre-line">
+        <div className="space-y-4 text-xs text-neutral-600 leading-relaxed whitespace-pre-line font-medium">
           {config?.sobre_descricao || (
             <>
               A <strong>Rádio Ecológica FM 98,7</strong> é uma das emissoras mais queridas e tradicionais de São João del-Rei, Minas Gerais. Nascida no final da década de 1990 a partir da fusão da antiga Rádio Ambiental FM com outros projetos comunitários locais, consolidou sua outorga definitiva de funcionamento no ano de 1999.
@@ -44,33 +44,33 @@ export default function Institutional() {
         </div>
 
         {/* Mission / Vision / Values */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-6 mt-6 border-t border-neutral-100">
-          <div className="p-4 bg-[#F4F6F4] rounded-2xl border border-neutral-200/40 text-center space-y-2">
-            <div className="w-8 h-8 rounded-full bg-[#009E49]/10 text-[#009E49] flex items-center justify-center mx-auto">
-              <Heart className="w-4 h-4 fill-[#009E49]" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6 mt-6 border-t border-neutral-100">
+          <div className="p-5 bg-[#F4F6F4]/50 backdrop-blur-md rounded-[24px] border border-neutral-200/30 text-center space-y-3.5 hover:shadow-xl hover:shadow-black/[0.02] hover:-translate-y-1 transition-premium">
+            <div className="w-9 h-9 rounded-full bg-[#009E49]/10 text-[#009E49] flex items-center justify-center mx-auto">
+              <Heart className="w-4.5 h-4.5 fill-[#009E49]" />
             </div>
-            <h4 className="font-bold text-[#1C2421] text-xs">Missão</h4>
-            <p className="text-[10px] text-neutral-500 leading-relaxed">
+            <h4 className="font-extrabold text-[#1C2421] text-xs uppercase tracking-wider">Missão</h4>
+            <p className="text-[10px] text-neutral-500 leading-relaxed font-semibold">
               {config?.missao_texto || 'Promover a conscientização ambiental, valorizar o patrimônio de São João del-Rei e unir as famílias por meio de músicas clássicas selecionadas e jornalismo ético.'}
             </p>
           </div>
 
-          <div className="p-4 bg-[#F4F6F4] rounded-2xl border border-neutral-200/40 text-center space-y-2">
-            <div className="w-8 h-8 rounded-full bg-[#009E49]/10 text-[#009E49] flex items-center justify-center mx-auto">
-              <ShieldCheck className="w-4 h-4" />
+          <div className="p-5 bg-[#F4F6F4]/50 backdrop-blur-md rounded-[24px] border border-neutral-200/30 text-center space-y-3.5 hover:shadow-xl hover:shadow-black/[0.02] hover:-translate-y-1 transition-premium">
+            <div className="w-9 h-9 rounded-full bg-[#009E49]/10 text-[#009E49] flex items-center justify-center mx-auto">
+              <ShieldCheck className="w-4.5 h-4.5" />
             </div>
-            <h4 className="font-bold text-[#1C2421] text-xs">Valores</h4>
-            <p className="text-[10px] text-neutral-500 leading-relaxed">
+            <h4 className="font-extrabold text-[#1C2421] text-xs uppercase tracking-wider">Valores</h4>
+            <p className="text-[10px] text-neutral-500 leading-relaxed font-semibold">
               {config?.valores_texto || 'Respeito ao meio ambiente, preservação histórica, honestidade informativa, cidadania, sustentabilidade e carinho no relacionamento com nossos ouvintes.'}
             </p>
           </div>
 
-          <div className="p-4 bg-[#F4F6F4] rounded-2xl border border-neutral-200/40 text-center space-y-2">
-            <div className="w-8 h-8 rounded-full bg-[#009E49]/10 text-[#009E49] flex items-center justify-center mx-auto">
-              <MapPin className="w-4 h-4" />
+          <div className="p-5 bg-[#F4F6F4]/50 backdrop-blur-md rounded-[24px] border border-neutral-200/30 text-center space-y-3.5 hover:shadow-xl hover:shadow-black/[0.02] hover:-translate-y-1 transition-premium">
+            <div className="w-9 h-9 rounded-full bg-[#009E49]/10 text-[#009E49] flex items-center justify-center mx-auto">
+              <MapPin className="w-4.5 h-4.5" />
             </div>
-            <h4 className="font-bold text-[#1C2421] text-xs">Frequência e Alcance</h4>
-            <p className="text-[10px] text-neutral-500 leading-relaxed">
+            <h4 className="font-extrabold text-[#1C2421] text-xs uppercase tracking-wider">Frequência e Alcance</h4>
+            <p className="text-[10px] text-neutral-500 leading-relaxed font-semibold">
               {config?.alcance_texto || 'Operando na frequência de 98.7 MHz com antena transmissora de alta qualidade, cobrindo São João del-Rei, Santa Cruz de Minas, Tiradentes e áreas vizinhas.'}
             </p>
           </div>
@@ -78,14 +78,14 @@ export default function Institutional() {
       </div>
 
       {/* 2. Team of Announcers */}
-      <div className="bg-white border border-neutral-200/60 p-6 md:p-8 rounded-[24px] shadow-sm glass">
+      <div className="bg-white/70 backdrop-blur-xl border border-white/50 p-6 md:p-8 rounded-[36px] shadow-xl shadow-black/[0.02]">
         <div className="flex items-center space-x-3 mb-6 border-b border-neutral-100 pb-4">
-          <div className="p-2 bg-[#009E49]/10 rounded-xl">
+          <div className="p-2.5 bg-[#009E49]/10 rounded-xl">
             <Users className="w-6 h-6 text-[#009E49]" />
           </div>
           <div>
-            <h3 className="font-extrabold text-lg text-[#1C2421]">Nossos Locutores</h3>
-            <p className="text-xs text-neutral-500">A voz da Rádio Ecológica FM que entra no seu lar todos os dias.</p>
+            <h3 className="font-black text-lg text-[#1C2421] uppercase tracking-wide">Nossos Locutores</h3>
+            <p className="text-xs text-neutral-500 font-medium">A voz da Rádio Ecológica FM que entra no seu lar todos os dias.</p>
           </div>
         </div>
 
@@ -93,11 +93,11 @@ export default function Institutional() {
           {locutores.map((locutor) => (
             <div 
               key={locutor.id} 
-              className="bg-[#F4F6F4]/40 rounded-2xl p-5 border border-neutral-200/30 text-center flex flex-col justify-between items-center group hover:border-[#009E49]/40 hover:bg-white hover:shadow-sm transition-all duration-200"
+              className="bg-[#F4F6F4]/40 rounded-[28px] p-5.5 border border-neutral-200/20 text-center flex flex-col justify-between items-center group hover:border-[#009E49]/20 hover:bg-white hover:shadow-xl hover:shadow-black/[0.03] hover:-translate-y-1 active:scale-98 transition-premium"
             >
-              <div className="flex flex-col items-center space-y-3.5">
+              <div className="flex flex-col items-center space-y-3.5 w-full">
                 {/* Photo */}
-                <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-neutral-200 group-hover:border-[#009E49] transition-colors bg-neutral-100 shadow-sm flex-shrink-0">
+                <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-neutral-200 group-hover:border-[#009E49] transition-premium bg-neutral-100 shadow-sm flex-shrink-0">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img 
                     src={locutor.foto_url} 
@@ -105,9 +105,9 @@ export default function Institutional() {
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <div>
-                  <h4 className="font-bold text-[#1C2421] text-sm group-hover:text-[#009E49] transition-colors">{locutor.nome}</h4>
-                  <p className="text-[10px] text-neutral-500 leading-relaxed mt-1">{locutor.bio}</p>
+                <div className="w-full">
+                  <h4 className="font-extrabold text-[#1C2421] text-sm group-hover:text-[#009E49] transition-premium">{locutor.nome}</h4>
+                  <p className="text-[10px] text-neutral-500 leading-relaxed mt-1 font-semibold">{locutor.bio}</p>
                   {/* Presenter Programs Link */}
                   {(() => {
                     const locutorProgs = programas.filter(p => p.locutor_id === locutor.id)
@@ -120,7 +120,7 @@ export default function Institutional() {
                             <Link 
                               key={prog.id} 
                               href={`/programas/${prog.id}`}
-                              className="text-[9px] font-bold text-neutral-600 bg-neutral-200/50 hover:bg-[#009E49] hover:text-white py-0.5 px-2 rounded-full transition-all cursor-pointer shadow-xs hover:scale-[1.03]"
+                              className="text-[9px] font-extrabold text-neutral-600 bg-neutral-200/50 hover:bg-[#009E49] hover:text-white py-0.5 px-2 rounded-full transition-premium cursor-pointer shadow-xs hover:scale-[1.03]"
                             >
                               {prog.nome}
                             </Link>

@@ -139,18 +139,18 @@ export default function ClientShell({ children }: ClientShellProps) {
       <header className="sticky top-0 z-50 w-full glass border-b border-neutral-200/50 backdrop-blur-md shadow-sm select-none">
         <div className="mx-auto max-w-7xl px-4 md:px-8 h-20 flex items-center justify-between">
           {/* Logo Section */}
-          <Link href="/" className="flex items-center space-x-3 group">
+          <Link href="/" className="flex items-center space-x-3 group active:scale-95 transition-premium">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img 
               src={config?.logo_url || '/logo-radio.png?v=3'} 
               alt="Logo Rádio Ecológica FM" 
-              className="w-12 h-12 object-contain group-hover:scale-105 transition-all rounded-md"
+              className="w-12 h-12 object-contain group-hover:scale-110 group-hover:rotate-3 transition-premium rounded-xl shadow-sm border border-neutral-100/50"
             />
             <div className="flex flex-col">
-              <span className="font-extrabold text-base tracking-wider text-[#1C2421] group-hover:text-[#009E49] transition-colors leading-tight">
+              <span className="font-black text-base tracking-wider text-[#1C2421] group-hover:text-[#009E49] transition-premium leading-tight">
                 Rádio Ecológica
               </span>
-              <span className="text-[10px] font-bold text-[#009E49] tracking-widest mt-[-2px]">
+              <span className="text-[10px] font-extrabold text-[#009E49] tracking-widest mt-[-2px] uppercase">
                 {config?.site_slogan || 'FM 98.7'}
               </span>
             </div>
@@ -159,15 +159,21 @@ export default function ClientShell({ children }: ClientShellProps) {
           {/* Navigation Links - Desktop */}
           <nav className="hidden md:flex items-center space-x-8">
             {menuItems.map((item) => {
-              // Simple check if active (since it's a hash routing layout)
+              const isActive = pathname === item.href
               return (
                 <Link 
                   key={item.name} 
                   href={item.href}
-                  className="text-sm font-bold text-[#66706B] hover:text-[#009E49] relative py-1 transition-colors group/link"
+                  className={`text-sm font-extrabold relative py-2 transition-premium group/link ${
+                    isActive 
+                      ? 'text-[#009E49]' 
+                      : 'text-[#66706B] hover:text-[#009E49]'
+                  }`}
                 >
                   {item.name}
-                  <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-[#009E49] transition-all duration-200 group-hover/link:w-full"></span>
+                  <span className={`absolute bottom-0 left-0 h-0.5 bg-[#009E49] transition-all duration-300 ${
+                    isActive ? 'w-full' : 'w-0 group-hover/link:w-full'
+                  }`}></span>
                 </Link>
               )
             })}
@@ -178,7 +184,7 @@ export default function ClientShell({ children }: ClientShellProps) {
             {showInstallBtn && (
               <button 
                 onClick={handleInstallApp}
-                className="hidden md:flex items-center space-x-2 bg-[#009E49] hover:bg-[#00B855] text-white font-bold py-2 px-4 rounded-full text-xs tracking-wider uppercase transition-all duration-200 cursor-pointer shadow-md shadow-[#009E49]/15"
+                className="hidden md:flex items-center space-x-2 bg-[#009E49] hover:bg-[#00B855] text-white font-extrabold py-2 px-4.5 rounded-full text-xs tracking-wider uppercase transition-premium cursor-pointer shadow-md shadow-[#009E49]/15 active:scale-95"
               >
                 <Smartphone className="w-3.5 h-3.5" />
                 <span>Instalar App</span>
@@ -188,7 +194,7 @@ export default function ClientShell({ children }: ClientShellProps) {
             {/* Mobile Menu Trigger */}
             <button 
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="md:hidden p-2 text-[#66706B] hover:text-[#1C2421] transition-colors focus:outline-none"
+              className="md:hidden p-2 text-[#66706B] hover:text-[#1C2421] transition-premium focus:outline-none active:scale-90"
             >
               {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -426,15 +432,15 @@ export default function ClientShell({ children }: ClientShellProps) {
 
       {/* COOKIE / LGPD BANNER */}
       {showCookieBanner && (
-        <div className="fixed bottom-6 left-6 right-6 md:right-auto md:max-w-md bg-white border border-neutral-200 p-5 rounded-xl shadow-xl z-50 animate-bounce-short flex flex-col space-y-3">
-          <div className="text-sm font-bold text-[#1C2421]">🔒 Respeito à sua Privacidade</div>
-          <p className="text-xs text-[#66706B] leading-relaxed">
-            A Rádio Ecológica FM utiliza cookies e dados de navegação para melhorar sua experiência. Ao continuar, você concorda com nossos <Link href="#privacidade" className="text-[#009E49] font-semibold hover:underline">Termos de Uso</Link> e <Link href="#privacidade" className="text-[#009E49] font-semibold hover:underline">Política de Privacidade</Link>.
+        <div className="fixed bottom-6 left-6 right-6 md:right-auto md:max-w-md bg-white/95 border border-white/80 p-5 rounded-[24px] shadow-2xl z-50 flex flex-col space-y-3.5 backdrop-blur-xl animate-fade-in transition-premium">
+          <div className="text-sm font-extrabold text-[#1C2421]">🔒 Respeito à sua Privacidade</div>
+          <p className="text-xs text-[#66706B] leading-relaxed font-medium">
+            A Rádio Ecológica FM utiliza cookies e dados de navegação para melhorar sua experiência. Ao continuar, você concorda com nossos <Link href="#privacidade" className="text-[#009E49] font-bold hover:underline">Termos de Uso</Link> e <Link href="#privacidade" className="text-[#009E49] font-bold hover:underline">Política de Privacidade</Link>.
           </p>
           <div className="flex justify-end">
             <button 
               onClick={acceptCookies}
-              className="bg-[#009E49] hover:bg-[#00B855] text-white text-xs font-bold py-2 px-5 rounded-full transition-colors cursor-pointer"
+              className="bg-[#009E49] hover:bg-[#00B855] text-white text-xs font-extrabold py-2 px-5.5 rounded-full transition-premium cursor-pointer active:scale-95 shadow-md shadow-[#009E49]/15"
             >
               Aceitar e Ouvir
             </button>
