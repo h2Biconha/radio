@@ -175,6 +175,13 @@ export default function AdminDashboard() {
     loadData()
   }, [])
 
+  // Lock locutor role to live chat tab only
+  useEffect(() => {
+    if (role === 'locutor' && activeTab !== 'chat') {
+      setActiveTab('chat')
+    }
+  }, [role, activeTab])
+
   // Edit Programa States
   const [editingProgId, setEditingProgId] = useState<string | null>(null)
   const [editProgNome, setEditProgNome] = useState('')
@@ -899,18 +906,6 @@ export default function AdminDashboard() {
           </div>
 
           <nav className="space-y-1.5 pt-4">
-            {role === 'admin' && (
-              <button 
-                onClick={() => setActiveTab('dashboard')}
-                className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  activeTab === 'dashboard' ? 'bg-[#1E1E1E] text-[#1DB954]' : 'text-[#B3B3B3] hover:text-white hover:bg-[#151515]'
-                }`}
-              >
-                <BarChart className="w-4 h-4" />
-                <span>Visão Geral & Métricas</span>
-              </button>
-            )}
-
             <button 
               onClick={() => setActiveTab('chat')}
               className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
@@ -921,28 +916,37 @@ export default function AdminDashboard() {
               <span>Moderar Chat ao Vivo</span>
             </button>
 
-            <button 
-              onClick={() => setActiveTab('pedidos')}
-              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'pedidos' ? 'bg-[#1E1E1E] text-[#1DB954]' : 'text-[#B3B3B3] hover:text-white hover:bg-[#151515]'
-              }`}
-            >
-              <Heart className="w-4 h-4" />
-              <span>Pedidos de Música</span>
-            </button>
-
-            <button 
-              onClick={() => setActiveTab('spotify')}
-              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'spotify' ? 'bg-[#1E1E1E] text-[#1DB954]' : 'text-[#B3B3B3] hover:text-white hover:bg-[#151515]'
-              }`}
-            >
-              <Radio className="w-4 h-4" />
-              <span>Spotify da Rádio</span>
-            </button>
-
             {role === 'admin' && (
               <>
+                <button 
+                  onClick={() => setActiveTab('dashboard')}
+                  className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    activeTab === 'dashboard' ? 'bg-[#1E1E1E] text-[#1DB954]' : 'text-[#B3B3B3] hover:text-white hover:bg-[#151515]'
+                  }`}
+                >
+                  <BarChart className="w-4 h-4" />
+                  <span>Visão Geral & Métricas</span>
+                </button>
+
+                <button 
+                  onClick={() => setActiveTab('pedidos')}
+                  className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    activeTab === 'pedidos' ? 'bg-[#1E1E1E] text-[#1DB954]' : 'text-[#B3B3B3] hover:text-white hover:bg-[#151515]'
+                  }`}
+                >
+                  <Heart className="w-4 h-4" />
+                  <span>Pedidos de Música</span>
+                </button>
+
+                <button 
+                  onClick={() => setActiveTab('spotify')}
+                  className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    activeTab === 'spotify' ? 'bg-[#1E1E1E] text-[#1DB954]' : 'text-[#B3B3B3] hover:text-white hover:bg-[#151515]'
+                  }`}
+                >
+                  <Radio className="w-4 h-4" />
+                  <span>Spotify da Rádio</span>
+                </button>
                 <button 
                   onClick={() => setActiveTab('banners')}
                   className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
