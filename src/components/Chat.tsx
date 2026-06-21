@@ -13,6 +13,7 @@ export default function Chat() {
   const [city, setCity] = useState('')
   const [messageText, setMessageText] = useState('')
   const [isJoined, setIsJoined] = useState(false)
+  const [config, setConfig] = useState<any>(null)
   
   // Rate limit
   const [lastSentTime, setLastSentTime] = useState(0)
@@ -33,6 +34,8 @@ export default function Chat() {
       setMessages(msgs)
       scrollToBottom()
     })
+
+    db.getConfig().then(setConfig).catch(err => console.error(err))
 
     // Load nickname from local storage if exists
     const savedName = localStorage.getItem('ecologica_chat_nickname')
@@ -217,7 +220,7 @@ export default function Chat() {
       <div className="bg-[#F4F6F4] px-4 py-2.5 border-t border-neutral-200/50 flex items-center justify-between text-xs">
         <span className="text-neutral-500">Prefere mandar áudio?</span>
         <a 
-          href="https://wa.me/5532999999999" 
+          href={`https://wa.me/${config?.whatsapp_numero || '5532999999999'}?text=${encodeURIComponent(config?.whatsapp_mensagem_padrao || 'Olá! Estou ouvindo a Ecológica FM de São João del-Rei e gostaria de mandar um recado!')}`}
           target="_blank" 
           rel="noopener noreferrer"
           className="flex items-center space-x-1 text-[#25D366] hover:underline font-semibold"
