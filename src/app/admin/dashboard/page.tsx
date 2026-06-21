@@ -17,13 +17,15 @@ import {
   BarChart, 
   Megaphone,
   Users,
-  Radio
+  Radio,
+  Camera,
+  Globe
 } from 'lucide-react'
-import { db, Noticia, GradeProgramacao, Banner, PedidoMusica, MensagemChat, Locutor, Programa, Patrocinador } from '@/lib/db'
+import { db, Noticia, GradeProgramacao, Banner, PedidoMusica, MensagemChat, Locutor, Programa, Patrocinador, Evento, ArticleParceiro } from '@/lib/db'
 
 export default function AdminDashboard() {
   const router = useRouter()
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'chat' | 'pedidos' | 'banners' | 'noticias' | 'grade' | 'locutores' | 'spotify'>('chat')
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'chat' | 'pedidos' | 'banners' | 'noticias' | 'grade' | 'locutores' | 'spotify' | 'eventos' | 'parceiros'>('chat')
   const [role, setRole] = useState<'admin' | 'locutor' | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   
@@ -47,6 +49,33 @@ export default function AdminDashboard() {
   const [streamingReserva, setStreamingReserva] = useState('https://server06.srvsh.com.br:7440/;')
   const [whatsappNum, setWhatsappNum] = useState('5532999999999')
   const [configSuccess, setConfigSuccess] = useState(false)
+
+  // Extra config states
+  const [logoUrl, setLogoUrl] = useState('')
+  const [sobreTitulo, setSobreTitulo] = useState('')
+  const [sobreDescricao, setSobreDescricao] = useState('')
+  const [missaoTexto, setMissaoTexto] = useState('')
+  const [valoresTexto, setValoresTexto] = useState('')
+  const [alcanceTexto, setAlcanceTexto] = useState('')
+
+  // Eventos CMS State
+  const [eventos, setEventos] = useState<Evento[]>([])
+  const [newEventTitulo, setNewEventTitulo] = useState('')
+  const [newEventDesc, setNewEventDesc] = useState('')
+  const [newEventData, setNewEventData] = useState('')
+  const [newEventCat, setNewEventCat] = useState('Geral')
+  const [newEventCapa, setNewEventCapa] = useState('https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&q=80&w=500')
+  const [newEventFotos, setNewEventFotos] = useState<string[]>([])
+  const [editingEventoId, setEditingEventoId] = useState<string | null>(null)
+
+  // Jornais Parceiros CMS State
+  const [articlesParceiros, setArticlesParceiros] = useState<ArticleParceiro[]>([])
+  const [newArtTitulo, setNewArtTitulo] = useState('')
+  const [newArtJornal, setNewArtJornal] = useState('')
+  const [newArtUrl, setNewArtUrl] = useState('')
+  const [newArtFoto, setNewArtFoto] = useState('https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&q=80&w=500')
+  const [newArtResumo, setNewArtResumo] = useState('')
+  const [editingArtId, setEditingArtId] = useState<string | null>(null)
 
   const [patrocinadores, setPatrocinadores] = useState<Patrocinador[]>([])
 
@@ -119,6 +148,8 @@ export default function AdminDashboard() {
     db.getGrade().then(setGrade)
     db.getLocutores().then(setLocutores)
     db.getProgramas().then(setProgramas)
+    db.getEventos().then(setEventos).catch(err => console.error(err))
+    db.getArticlesParceiros().then(setArticlesParceiros).catch(err => console.error(err))
     db.getConfig().then(cfg => {
       setStreamingPrincipal(cfg.streaming_principal)
       setStreamingReserva(cfg.streaming_reserva)
@@ -131,6 +162,12 @@ export default function AdminDashboard() {
       setSiteInstagram(cfg.site_instagram || '')
       setSiteFacebook(cfg.site_facebook || '')
       setSiteYoutube(cfg.site_youtube || '')
+      setLogoUrl(cfg.logo_url || '')
+      setSobreTitulo(cfg.sobre_titulo || 'Sobre a Ecológica FM 98,7')
+      setSobreDescricao(cfg.sobre_descricao || '')
+      setMissaoTexto(cfg.missao_texto || '')
+      setValoresTexto(cfg.valores_texto || '')
+      setAlcanceTexto(cfg.alcance_texto || '')
     })
   }
 
@@ -698,10 +735,134 @@ export default function AdminDashboard() {
       site_instagram: siteInstagram,
       site_facebook: siteFacebook,
       site_youtube: siteYoutube,
+      logo_url: logoUrl,
+      sobre_titulo: sobreTitulo,
+      sobre_descricao: sobreDescricao,
+      missao_texto: missaoTexto,
+      valores_texto: valoresTexto,
+      alcance_texto: alcanceTexto,
     }
     await db.saveConfig(cfg)
     setConfigSuccess(true)
     setTimeout(() => setConfigSuccess(false), 3000)
+  }
+
+  // --- CRUD EVENTOS ---
+  const handleCriarEvento = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newEventTitulo || !newEventDesc || !newEventCapa || !newEventData) return
+    const id = editingEventoId || 'e_' + Math.random().toString(36).substr(2, 9)
+    const novo: Evento = {
+      id,
+      titulo: newEventTitulo,
+      descricao: newEventDesc,
+      data_evento: newEventData,
+      categoria: newEventCat,
+      foto_capa: newEventCapa,
+      fotos: newEventFotos
+    }
+    await db.saveEvento(novo, newEventFotos)
+    const list = await db.getEventos()
+    setEventos(list)
+    
+    // Reset Form
+    setNewEventTitulo('')
+    setNewEventDesc('')
+    setNewEventData('')
+    setNewEventCat('Geral')
+    setNewEventCapa('https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&q=80&w=500')
+    setNewEventFotos([])
+    setEditingEventoId(null)
+    alert(editingEventoId ? 'Evento atualizado com sucesso!' : 'Evento cadastrado com sucesso!')
+  }
+
+  const handleStartEditEvento = (evt: Evento) => {
+    setEditingEventoId(evt.id)
+    setNewEventTitulo(evt.titulo)
+    setNewEventDesc(evt.descricao)
+    setNewEventData(evt.data_evento)
+    setNewEventCat(evt.categoria)
+    setNewEventCapa(evt.foto_capa)
+    setNewEventFotos(evt.fotos || [])
+    setActiveTab('eventos')
+  }
+
+  const handleExcluirEvento = async (id: string) => {
+    if (confirm('Deseja realmente excluir esta cobertura de evento?')) {
+      await db.deleteEvento(id)
+      setEventos(prev => prev.filter(e => e.id !== id))
+    }
+  }
+
+  const handleEventGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files
+    if (!files) return
+    const uploadedUrls: string[] = []
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i]
+      const formData = new FormData()
+      formData.append('file', file)
+      try {
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          body: formData
+        })
+        if (res.ok) {
+          const data = await res.json()
+          uploadedUrls.push(data.url)
+        }
+      } catch (err) {
+        console.error('Erro ao enviar imagem da galeria:', err)
+      }
+    }
+    if (uploadedUrls.length > 0) {
+      setNewEventFotos(prev => [...prev, ...uploadedUrls])
+    }
+  }
+
+  // --- CRUD GIRO DE NOTICIAS ---
+  const handleCriarArtParceiro = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newArtTitulo || !newArtJornal || !newArtUrl || !newArtFoto || !newArtResumo) return
+    const id = editingArtId || 'ap_' + Math.random().toString(36).substr(2, 9)
+    const novo: ArticleParceiro = {
+      id,
+      titulo: newArtTitulo,
+      jornal: newArtJornal,
+      url: newArtUrl,
+      foto_url: newArtFoto,
+      resumo: newArtResumo,
+      publicado_em: new Date().toISOString()
+    }
+    await db.saveArticleParceiro(novo)
+    const list = await db.getArticlesParceiros()
+    setArticlesParceiros(list)
+    
+    // Reset Form
+    setNewArtTitulo('')
+    setNewArtJornal('')
+    setNewArtUrl('')
+    setNewArtFoto('https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&q=80&w=500')
+    setNewArtResumo('')
+    setEditingArtId(null)
+    alert(editingArtId ? 'Notícia parceira atualizada com sucesso!' : 'Notícia parceira cadastrada com sucesso!')
+  }
+
+  const handleStartEditArtParceiro = (art: ArticleParceiro) => {
+    setEditingArtId(art.id)
+    setNewArtTitulo(art.titulo)
+    setNewArtJornal(art.jornal)
+    setNewArtUrl(art.url)
+    setNewArtFoto(art.foto_url)
+    setNewArtResumo(art.resumo)
+    setActiveTab('parceiros')
+  }
+
+  const handleExcluirArtParceiro = async (id: string) => {
+    if (confirm('Deseja realmente excluir esta notícia de jornal parceiro?')) {
+      await db.deleteArticleParceiro(id)
+      setArticlesParceiros(prev => prev.filter(a => a.id !== id))
+    }
   }
 
   // PDF Report Trigger
@@ -800,6 +961,26 @@ export default function AdminDashboard() {
                 >
                   <Newspaper className="w-4 h-4" />
                   <span>CMS de Notícias</span>
+                </button>
+
+                <button 
+                  onClick={() => setActiveTab('eventos')}
+                  className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    activeTab === 'eventos' ? 'bg-[#1E1E1E] text-[#1DB954]' : 'text-[#B3B3B3] hover:text-white hover:bg-[#151515]'
+                  }`}
+                >
+                  <Camera className="w-4 h-4" />
+                  <span>CMS de Eventos</span>
+                </button>
+
+                <button 
+                  onClick={() => setActiveTab('parceiros')}
+                  className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    activeTab === 'parceiros' ? 'bg-[#1E1E1E] text-[#1DB954]' : 'text-[#B3B3B3] hover:text-white hover:bg-[#151515]'
+                  }`}
+                >
+                  <Globe className="w-4 h-4" />
+                  <span>CMS de Giro de Notícias</span>
                 </button>
 
                 <button 
@@ -1087,6 +1268,80 @@ export default function AdminDashboard() {
                       onChange={(e) => setSiteYoutube(e.target.value)}
                       className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
                     />
+                  </div>
+                </div>
+
+                {/* Logo da Rádio Customizada */}
+                <div className="border-t border-white/5 pt-4 space-y-2">
+                  <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Logo Customizada da Rádio (Carregar do PC)</label>
+                  <div className="flex items-center space-x-4">
+                    <input 
+                      type="file" 
+                      accept="image/*"
+                      onChange={(e) => handleLocalFileUpload(e, setLogoUrl, 'logo_upload')}
+                      className="text-xs text-gray-400 file:mr-4 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-[#1DB954]/10 file:text-[#1DB954] hover:file:bg-[#1DB954]/20 cursor-pointer"
+                    />
+                    {logoUrl && (
+                      <div className="w-10 h-10 border border-white/10 rounded-lg overflow-hidden bg-[#121212] flex items-center justify-center">
+                        <img src={logoUrl} alt="Logo Preview" className="w-full h-full object-contain" />
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Conteúdo Institucional */}
+                <div className="border-t border-white/5 pt-4 space-y-4">
+                  <h4 className="font-bold text-xs text-white">Conteúdo Institucional (Página Equipe/Sobre)</h4>
+                  
+                  <div className="grid grid-cols-1 gap-4">
+                    <div>
+                      <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Título da Seção Sobre</label>
+                      <input 
+                        type="text" 
+                        value={sobreTitulo} 
+                        onChange={(e) => setSobreTitulo(e.target.value)}
+                        className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Descrição Detalhada do Sobre</label>
+                      <textarea 
+                        rows={4}
+                        value={sobreDescricao} 
+                        onChange={(e) => setSobreDescricao(e.target.value)}
+                        className="w-full bg-[#121212] border border-white/10 rounded-lg p-2 text-xs focus:outline-none focus:border-[#1DB954] text-white resize-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Texto da Missão</label>
+                      <textarea 
+                        rows={3}
+                        value={missaoTexto} 
+                        onChange={(e) => setMissaoTexto(e.target.value)}
+                        className="w-full bg-[#121212] border border-white/10 rounded-lg p-2 text-xs focus:outline-none focus:border-[#1DB954] text-white resize-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Texto dos Valores</label>
+                      <textarea 
+                        rows={3}
+                        value={valoresTexto} 
+                        onChange={(e) => setValoresTexto(e.target.value)}
+                        className="w-full bg-[#121212] border border-white/10 rounded-lg p-2 text-xs focus:outline-none focus:border-[#1DB954] text-white resize-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Frequência e Alcance</label>
+                      <textarea 
+                        rows={3}
+                        value={alcanceTexto} 
+                        onChange={(e) => setAlcanceTexto(e.target.value)}
+                        className="w-full bg-[#121212] border border-white/10 rounded-lg p-2 text-xs focus:outline-none focus:border-[#1DB954] text-white resize-none"
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -2537,6 +2792,298 @@ export default function AdminDashboard() {
           </div>
         )}
 
+        {/* TAB 9: Gerenciar Eventos */}
+        {activeTab === 'eventos' && (
+          <div className="space-y-6 animate-fade-in">
+            <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              <div>
+                <h2 className="text-xl font-extrabold text-white">Gerenciar Eventos e Coberturas</h2>
+                <p className="text-xs text-gray-400">Adicione novas festas, esportes e coberturas fotográficas.</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Form Col */}
+              <div className="lg:col-span-1 bg-[#1E1E1E] p-5 rounded-2xl border border-white/5 space-y-4 h-fit">
+                <h3 className="font-bold text-sm text-white">
+                  {editingEventoId ? 'Editar Evento' : 'Novo Evento'}
+                </h3>
+                <form onSubmit={handleCriarEvento} className="space-y-3.5">
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Título do Evento</label>
+                    <input 
+                      type="text" 
+                      required
+                      value={newEventTitulo} 
+                      onChange={(e) => setNewEventTitulo(e.target.value)}
+                      placeholder="Ex: Exposição de Arte Colonial"
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Descrição</label>
+                    <textarea 
+                      rows={3}
+                      required
+                      value={newEventDesc} 
+                      onChange={(e) => setNewEventDesc(e.target.value)}
+                      placeholder="Resumo da cobertura..."
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg p-2 text-xs focus:outline-none focus:border-[#1DB954] text-white resize-none"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Data</label>
+                      <input 
+                        type="date" 
+                        required
+                        value={newEventData} 
+                        onChange={(e) => setNewEventData(e.target.value)}
+                        className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Categoria</label>
+                      <input 
+                        type="text" 
+                        required
+                        value={newEventCat} 
+                        onChange={(e) => setNewEventCat(e.target.value)}
+                        placeholder="Ex: Cultural, Esporte"
+                        className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Imagem de Capa (Carregar do PC)</label>
+                    <input 
+                      type="file" 
+                      accept="image/*"
+                      onChange={(e) => handleLocalFileUpload(e, setNewEventCapa, 'capa_evento')}
+                      className="w-full text-xs text-gray-400 file:mr-3 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-[10px] file:font-bold file:bg-[#1DB954]/10 file:text-[#1DB954] hover:file:bg-[#1DB954]/20 cursor-pointer"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Fotos da Galeria (Múltiplos arquivos do PC)</label>
+                    <input 
+                      type="file" 
+                      multiple
+                      accept="image/*"
+                      onChange={handleEventGalleryUpload}
+                      className="w-full text-xs text-gray-400 file:mr-3 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-[10px] file:font-bold file:bg-[#1DB954]/10 file:text-[#1DB954] hover:file:bg-[#1DB954]/20 cursor-pointer"
+                    />
+                    {newEventFotos.length > 0 && (
+                      <span className="text-[9px] text-[#1DB954] font-bold mt-1 block">✓ {newEventFotos.length} fotos carregadas para a galeria</span>
+                    )}
+                  </div>
+
+                  <div className="flex space-x-2 pt-2">
+                    <button 
+                      type="submit" 
+                      className="flex-1 bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2.5 rounded-lg transition-colors cursor-pointer"
+                    >
+                      {editingEventoId ? 'Salvar Alterações' : 'Cadastrar Evento'}
+                    </button>
+                    {editingEventoId && (
+                      <button 
+                        type="button" 
+                        onClick={() => {
+                          setEditingEventoId(null)
+                          setNewEventTitulo('')
+                          setNewEventDesc('')
+                          setNewEventData('')
+                          setNewEventCat('Geral')
+                          setNewEventCapa('https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&q=80&w=500')
+                          setNewEventFotos([])
+                        }}
+                        className="bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-bold py-2.5 px-4 rounded-lg transition-colors"
+                      >
+                        Cancelar
+                      </button>
+                    )}
+                  </div>
+                </form>
+              </div>
+
+              {/* List Col */}
+              <div className="lg:col-span-2 bg-[#1E1E1E] p-5 rounded-2xl border border-white/5 space-y-4">
+                <h3 className="font-bold text-sm text-white">Eventos Cobertos</h3>
+                {eventos.length === 0 ? (
+                  <p className="text-xs text-gray-500 italic py-4">Nenhum evento cadastrado.</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {eventos.map(evt => (
+                      <div key={evt.id} className="bg-[#121212] p-4 rounded-xl border border-white/5 flex flex-col justify-between space-y-3">
+                        <div className="flex items-start space-x-3">
+                          <img src={evt.foto_capa} alt={evt.titulo} className="w-12 h-12 object-cover rounded-lg flex-shrink-0" />
+                          <div className="min-w-0">
+                            <h4 className="font-bold text-xs text-white truncate">{evt.titulo}</h4>
+                            <p className="text-[10px] text-gray-500">{evt.categoria} • {new Date(evt.data_evento).toLocaleDateString('pt-BR')}</p>
+                            <p className="text-[10px] text-gray-400 line-clamp-2 mt-1">{evt.descricao}</p>
+                          </div>
+                        </div>
+                        <div className="flex justify-end space-x-2 border-t border-white/5 pt-2">
+                          <button 
+                            onClick={() => handleStartEditEvento(evt)}
+                            className="bg-white/5 hover:bg-white/10 text-white text-[10px] font-bold py-1 px-2.5 rounded transition-all"
+                          >
+                            Editar
+                          </button>
+                          <button 
+                            onClick={() => handleExcluirEvento(evt.id)}
+                            className="bg-red-600/20 hover:bg-red-600 text-red-500 hover:text-white text-[10px] font-bold py-1 px-2.5 rounded transition-all"
+                          >
+                            Excluir
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 10: CMS DE GIRO DE NOTICIAS */}
+        {activeTab === 'parceiros' && (
+          <div className="space-y-6 animate-fade-in">
+            <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              <div>
+                <h2 className="text-xl font-extrabold text-white">Giro de Notícias (Jornais Parceiros)</h2>
+                <p className="text-xs text-gray-400">Cadastre e gerencie notícias de blogs e jornais parceiros da região.</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Form Col */}
+              <div className="lg:col-span-1 bg-[#1E1E1E] p-5 rounded-2xl border border-white/5 space-y-4 h-fit">
+                <h3 className="font-bold text-sm text-white">
+                  {editingArtId ? 'Editar Artigo' : 'Novo Artigo'}
+                </h3>
+                <form onSubmit={handleCriarArtParceiro} className="space-y-3.5">
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Título do Artigo</label>
+                    <input 
+                      type="text" 
+                      required
+                      value={newArtTitulo} 
+                      onChange={(e) => setNewArtTitulo(e.target.value)}
+                      placeholder="Ex: Nova linha de ônibus ligando..."
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Jornal / Fonte</label>
+                      <input 
+                        type="text" 
+                        required
+                        value={newArtJornal} 
+                        onChange={(e) => setNewArtJornal(e.target.value)}
+                        placeholder="Ex: Gazeta de São João"
+                        className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Link de Destino (URL)</label>
+                      <input 
+                        type="url" 
+                        required
+                        value={newArtUrl} 
+                        onChange={(e) => setNewArtUrl(e.target.value)}
+                        placeholder="https://example.com/noticia"
+                        className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Imagem Destaque (Carregar do PC)</label>
+                    <input 
+                      type="file" 
+                      accept="image/*"
+                      onChange={(e) => handleLocalFileUpload(e, setNewArtFoto, 'foto_artigo')}
+                      className="w-full text-xs text-gray-400 file:mr-3 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-[10px] file:font-bold file:bg-[#1DB954]/10 file:text-[#1DB954] hover:file:bg-[#1DB954]/20 cursor-pointer"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Resumo / Subtítulo</label>
+                    <textarea 
+                      rows={3}
+                      required
+                      value={newArtResumo} 
+                      onChange={(e) => setNewArtResumo(e.target.value)}
+                      placeholder="Breve resumo que aparecerá no card..."
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg p-2 text-xs focus:outline-none focus:border-[#1DB954] text-white resize-none"
+                    />
+                  </div>
+
+                  <div className="flex space-x-2 pt-2">
+                    <button 
+                      type="submit" 
+                      className="flex-1 bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2.5 rounded-lg transition-colors cursor-pointer"
+                    >
+                      {editingArtId ? 'Salvar Alterações' : 'Cadastrar Artigo'}
+                    </button>
+                    {editingArtId && (
+                      <button 
+                        type="button" 
+                        onClick={() => {
+                          setEditingArtId(null)
+                          setNewArtTitulo('')
+                          setNewArtJornal('')
+                          setNewArtUrl('')
+                          setNewArtFoto('https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&q=80&w=500')
+                          setNewArtResumo('')
+                        }}
+                        className="bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-bold py-2.5 px-4 rounded-lg transition-colors"
+                      >
+                        Cancelar
+                      </button>
+                    )}
+                  </div>
+                </form>
+              </div>
+
+              {/* List Col */}
+              <div className="lg:col-span-2 bg-[#1E1E1E] p-5 rounded-2xl border border-white/5 space-y-4">
+                <h3 className="font-bold text-sm text-white">Artigos Publicados</h3>
+                {articlesParceiros.length === 0 ? (
+                  <p className="text-xs text-gray-500 italic py-4">Nenhum artigo cadastrado.</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {articlesParceiros.map(art => (
+                      <div key={art.id} className="bg-[#121212] p-4 rounded-xl border border-white/5 flex flex-col justify-between space-y-3">
+                        <div className="flex items-start space-x-3">
+                          <img src={art.foto_url} alt={art.titulo} className="w-12 h-12 object-cover rounded-lg flex-shrink-0" />
+                          <div className="min-w-0">
+                            <h4 className="font-bold text-xs text-white truncate">{art.titulo}</h4>
+                            <p className="text-[10px] text-gray-500">{art.jornal} • {new Date(art.publicado_em).toLocaleDateString('pt-BR')}</p>
+                            <p className="text-[10px] text-gray-400 line-clamp-2 mt-1">{art.resumo}</p>
+                          </div>
+                        </div>
+                        <div className="flex justify-end space-x-2 border-t border-white/5 pt-2">
+                          <button 
+                            onClick={() => handleStartEditArtParceiro(art)}
+                            className="bg-white/5 hover:bg-white/10 text-white text-[10px] font-bold py-1 px-2.5 rounded transition-all"
+                          >
+                            Editar
+                          </button>
+                          <button 
+                            onClick={() => handleExcluirArtParceiro(art.id)}
+                            className="bg-red-600/20 hover:bg-red-600 text-red-500 hover:text-white text-[10px] font-bold py-1 px-2.5 rounded transition-all"
+                          >
+                            Excluir
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </main>
 
     </div>

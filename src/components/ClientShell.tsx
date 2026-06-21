@@ -142,7 +142,7 @@ export default function ClientShell({ children }: ClientShellProps) {
           <Link href="/" className="flex items-center space-x-3 group">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img 
-              src="/logo-radio.png" 
+              src={config?.logo_url || '/logo-radio.png'} 
               alt="Logo Rádio Ecológica FM" 
               className="w-12 h-12 object-contain group-hover:scale-105 transition-all rounded-md"
             />

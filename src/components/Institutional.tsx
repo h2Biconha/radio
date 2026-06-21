@@ -8,10 +8,12 @@ import { db, Locutor, Programa } from '@/lib/db'
 export default function Institutional() {
   const [locutores, setLocutores] = useState<Locutor[]>([])
   const [programas, setProgramas] = useState<Programa[]>([])
+  const [config, setConfig] = useState<any>(null)
 
   useEffect(() => {
     db.getLocutores().then(setLocutores)
     db.getProgramas().then(setProgramas)
+    db.getConfig().then(setConfig).catch(err => console.error(err))
   }, [])
 
   return (
@@ -24,18 +26,21 @@ export default function Institutional() {
             <Radio className="w-6 h-6 text-[#009E49]" />
           </div>
           <div>
-            <h3 className="font-extrabold text-lg text-[#1C2421]">Sobre a Ecológica FM 98,7</h3>
+            <h3 className="font-extrabold text-lg text-[#1C2421]">
+              {config?.sobre_titulo || 'Sobre a Ecológica FM 98,7'}
+            </h3>
             <p className="text-xs text-neutral-500">Uma história de conexão, cultura e tradição no Campo das Vertentes.</p>
           </div>
         </div>
 
-        <div className="space-y-4 text-xs text-neutral-600 leading-relaxed">
-          <p>
-            A **Rádio Ecológica FM 98,7** é uma das emissoras mais queridas e tradicionais de São João del-Rei, Minas Gerais. Nascida no final da década de 1990 a partir da fusão da antiga Rádio Ambiental FM com outros projetos comunitários locais, consolidou sua outorga definitiva de funcionamento no ano de 1999.
-          </p>
-          <p>
-            Desde então, a rádio se dedica a levar informação de utilidade pública, valorização do patrimônio histórico local, cidadania e entretenimento de alto nível para toda a comunidade. Conhecida carinhosamente como **&quot;A Rádio dos Grandes Clássicos&quot;**, nossa programação musical foca no resgate das canções flashback nacionais e internacionais que marcaram gerações (décadas de 70, 80, 90 e anos 2000), atendendo a um público adulto exigente e qualificado.
-          </p>
+        <div className="space-y-4 text-xs text-neutral-600 leading-relaxed whitespace-pre-line">
+          {config?.sobre_descricao || (
+            <>
+              A <strong>Rádio Ecológica FM 98,7</strong> é uma das emissoras mais queridas e tradicionais de São João del-Rei, Minas Gerais. Nascida no final da década de 1990 a partir da fusão da antiga Rádio Ambiental FM com outros projetos comunitários locais, consolidou sua outorga definitiva de funcionamento no ano de 1999.
+              <br /><br />
+              Desde então, a rádio se dedica a levar informação de utilidade pública, valorização do patrimônio histórico local, cidadania e entretenimento de alto nível para toda a comunidade. Conhecida carinhosamente como &quot;A Rádio dos Grandes Clássicos&quot;, nossa programação musical foca no resgate das canções flashback nacionais e internacionais que marcaram gerações (décadas de 70, 80, 90 e anos 2000), atendendo a um público adulto exigente e qualificado.
+            </>
+          )}
         </div>
 
         {/* Mission / Vision / Values */}
@@ -46,7 +51,7 @@ export default function Institutional() {
             </div>
             <h4 className="font-bold text-[#1C2421] text-xs">Missão</h4>
             <p className="text-[10px] text-neutral-500 leading-relaxed">
-              Promover a conscientização ambiental, valorizar o patrimônio de São João del-Rei e unir as famílias por meio de músicas clássicas selecionadas e jornalismo ético.
+              {config?.missao_texto || 'Promover a conscientização ambiental, valorizar o patrimônio de São João del-Rei e unir as famílias por meio de músicas clássicas selecionadas e jornalismo ético.'}
             </p>
           </div>
 
@@ -56,7 +61,7 @@ export default function Institutional() {
             </div>
             <h4 className="font-bold text-[#1C2421] text-xs">Valores</h4>
             <p className="text-[10px] text-neutral-500 leading-relaxed">
-              Respeito ao meio ambiente, preservação histórica, honestidade informativa, cidadania, sustentabilidade e carinho no relacionamento com nossos ouvintes.
+              {config?.valores_texto || 'Respeito ao meio ambiente, preservação histórica, honestidade informativa, cidadania, sustentabilidade e carinho no relacionamento com nossos ouvintes.'}
             </p>
           </div>
 
@@ -66,7 +71,7 @@ export default function Institutional() {
             </div>
             <h4 className="font-bold text-[#1C2421] text-xs">Frequência e Alcance</h4>
             <p className="text-[10px] text-neutral-500 leading-relaxed">
-              Operando na frequência de **98.7 MHz** com antena transmissora de alta qualidade, cobrindo São João del-Rei, Santa Cruz de Minas, Tiradentes e áreas vizinhas.
+              {config?.alcance_texto || 'Operando na frequência de 98.7 MHz com antena transmissora de alta qualidade, cobrindo São João del-Rei, Santa Cruz de Minas, Tiradentes e áreas vizinhas.'}
             </p>
           </div>
         </div>

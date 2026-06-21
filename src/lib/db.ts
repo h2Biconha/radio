@@ -517,7 +517,33 @@ export const db = {
       const { data } = await supabase.from('noticias_parceiras').select('*').order('publicado_em', { ascending: false })
       if (data) return data
     }
-    return mockArticlesParceiros
+    return getLocalData('ecologica_articles_parceiros', mockArticlesParceiros)
+  },
+
+  async saveArticleParceiro(art: ArticleParceiro): Promise<ArticleParceiro> {
+    if (supabase) {
+      await supabase.from('noticias_parceiras').upsert([art])
+    } else {
+      const list = getLocalData('ecologica_articles_parceiros', mockArticlesParceiros)
+      const index = list.findIndex(a => a.id === art.id)
+      if (index >= 0) {
+        list[index] = art
+      } else {
+        list.unshift(art)
+      }
+      setLocalData('ecologica_articles_parceiros', list)
+    }
+    return art
+  },
+
+  async deleteArticleParceiro(id: string): Promise<void> {
+    if (supabase) {
+      await supabase.from('noticias_parceiras').delete().eq('id', id)
+    } else {
+      const list = getLocalData('ecologica_articles_parceiros', mockArticlesParceiros)
+      const filtered = list.filter(a => a.id !== id)
+      setLocalData('ecologica_articles_parceiros', filtered)
+    }
   },
 
   // Patrocinadores
@@ -614,6 +640,8 @@ export const db = {
       noticias: getLocalData('ecologica_noticias', mockNoticias),
       patrocinadores: getLocalData('ecologica_patrocinadores', mockPatrocinadores),
       banners: getLocalData('ecologica_banners', mockBanners),
+      eventos: getLocalData('ecologica_eventos', mockEventos),
+      noticias_parceiras: getLocalData('ecologica_articles_parceiros', mockArticlesParceiros),
     }
     return JSON.stringify(data, null, 2)
   },
@@ -628,6 +656,8 @@ export const db = {
       if (data.noticias) setLocalData('ecologica_noticias', data.noticias)
       if (data.patrocinadores) setLocalData('ecologica_patrocinadores', data.patrocinadores)
       if (data.banners) setLocalData('ecologica_banners', data.banners)
+      if (data.eventos) setLocalData('ecologica_eventos', data.eventos)
+      if (data.noticias_parceiras) setLocalData('ecologica_articles_parceiros', data.noticias_parceiras)
       return true
     } catch (err) {
       console.error('Erro ao importar backup:', err)
@@ -646,7 +676,51 @@ export const db = {
         }))
       }
     }
-    return mockEventos
+    return getLocalData('ecologica_eventos', mockEventos)
+  },
+
+  async saveEvento(evento: Evento, novasFotos?: string[]): Promise<Evento> {
+    if (supabase) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { fotos, ...rest } = evento
+      await supabase.from('eventos').upsert([rest])
+      if (novasFotos && novasFotos.length > 0) {
+        await supabase.from('fotos_evento').delete().eq('evento_id', evento.id)
+        await supabase.from('fotos_evento').insert(
+          novasFotos.map(url => ({
+            evento_id: evento.id,
+            foto_url: url
+          }))
+        )
+      }
+    } else {
+      const list = getLocalData('ecologica_eventos', mockEventos)
+      const index = list.findIndex(e => e.id === evento.id)
+      const cleanEvento = {
+        ...evento,
+        fotos: novasFotos || evento.fotos || []
+      }
+      if (index >= 0) {
+        list[index] = cleanEvento
+      } else {
+        list.push(cleanEvento)
+      }
+      setLocalData('ecologica_eventos', list)
+    }
+    return {
+      ...evento,
+      fotos: novasFotos || evento.fotos || []
+    }
+  },
+
+  async deleteEvento(id: string): Promise<void> {
+    if (supabase) {
+      await supabase.from('eventos').delete().eq('id', id)
+    } else {
+      const list = getLocalData('ecologica_eventos', mockEventos)
+      const filtered = list.filter(e => e.id !== id)
+      setLocalData('ecologica_eventos', filtered)
+    }
   },
 
   // Chat
@@ -781,5 +855,11 @@ const mockConfig = {
   site_endereco: 'Rua Getúlio Vargas, Centro Histórico, São João del-Rei - MG, CEP 36300-000',
   site_instagram: 'https://instagram.com',
   site_facebook: 'https://facebook.com',
-  site_youtube: 'https://youtube.com'
+  site_youtube: 'https://youtube.com',
+  logo_url: '',
+  sobre_titulo: 'Sobre a Ecológica FM 98,7',
+  sobre_descricao: 'A Rádio Ecológica FM 98,7 é uma das emissoras mais queridas e tradicionais de São João del-Rei, Minas Gerais. Nascida no final da década de 1990 a partir da fusão da antiga Rádio Ambiental FM com outros projetos comunitários locais, consolidou sua outorga definitiva de funcionamento no ano de 1999.\n\nDesde então, a rádio se dedica a levar informação de utilidade pública, valorização do patrimônio histórico local, cidadania e entretenimento de alto nível para toda a comunidade. Conhecida carinhosamente como "A Rádio dos Grandes Clássicos", nossa programação musical foca no resgate das canções flashback nacionais e internacionais que marcaram gerações (décadas de 70, 80, 90 e anos 2000), atendendo a um público adulto exigente e qualificado.',
+  missao_texto: 'Promover a conscientização ambiental, valorizar o patrimônio de São João del-Rei e unir as famílias por meio de músicas clássicas selecionadas e jornalismo ético.',
+  valores_texto: 'Respeito ao meio ambiente, preservação histórica, honestidade informativa, cidadania, sustentabilidade e carinho no relacionamento com nossos ouvintes.',
+  alcance_texto: 'Operando na frequência de 98.7 MHz com antena transmissora de alta qualidade, cobrindo São João del-Rei, Santa Cruz de Minas, Tiradentes e áreas vizinhas.'
 }
