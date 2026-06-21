@@ -253,7 +253,7 @@ export default function AdminDashboard() {
   const [spotifyAccessToken, setSpotifyAccessToken] = useState<string | null>(null)
   const [spotifyUser, setSpotifyUser] = useState<string | null>(null)
   const [spotifyNowPlaying, setSpotifyNowPlaying] = useState<{title: string, artist: string, cover: string} | null>(null)
-  const [spotifyClientId, setSpotifyClientId] = useState('d3b8418042ee4ad396a84f3316104ca2') // Default Client ID for implicit flow
+  const [spotifyClientId, setSpotifyClientId] = useState('8e6d5b698a51449887a875186102134a') // Default Client ID for implicit flow
   const [spotifyStatusMsg, setSpotifyStatusMsg] = useState('')
   const [manualSpotifyUrl, setManualSpotifyUrl] = useState('')
   const [manualLoading, setManualLoading] = useState(false)
@@ -282,7 +282,7 @@ export default function AdminDashboard() {
         const token = params.get('access_token')
         if (token) {
           setSpotifyAccessToken(token)
-          sessionStorage.setItem('spotify_broadcaster_token', token)
+          localStorage.setItem('spotify_broadcaster_token', token)
           setSpotifyStatusMsg('Autenticado com sucesso no Spotify!')
           
           fetch('https://api.spotify.com/v1/me', {
@@ -294,7 +294,7 @@ export default function AdminDashboard() {
         }
         window.history.replaceState(null, '', window.location.pathname)
       } else {
-        const storedToken = sessionStorage.getItem('spotify_broadcaster_token')
+        const storedToken = localStorage.getItem('spotify_broadcaster_token')
         if (storedToken) {
           setSpotifyAccessToken(storedToken)
           fetch('https://api.spotify.com/v1/me', {
@@ -303,7 +303,7 @@ export default function AdminDashboard() {
           .then(res => res.json())
           .then(u => setSpotifyUser(u.display_name || u.id))
           .catch(() => {
-            sessionStorage.removeItem('spotify_broadcaster_token')
+            localStorage.removeItem('spotify_broadcaster_token')
             setSpotifyAccessToken(null)
           })
         }
@@ -326,7 +326,7 @@ export default function AdminDashboard() {
         }
         if (res.status === 401) {
           setSpotifyAccessToken(null)
-          sessionStorage.removeItem('spotify_broadcaster_token')
+          localStorage.removeItem('spotify_broadcaster_token')
           return
         }
         const data = await res.json()
