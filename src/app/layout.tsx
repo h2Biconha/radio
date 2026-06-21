@@ -29,7 +29,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-title" content="Ecológica FM" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
       </head>
-      <body className="h-full bg-[#121212] text-white antialiased overflow-hidden">
+      <body className="min-h-screen bg-[#F4F6F4] text-[#1C2421] antialiased">
         <ClientShell>
           {children}
         </ClientShell>

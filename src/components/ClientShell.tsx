@@ -4,34 +4,40 @@ import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { 
-  Radio, 
-  Newspaper, 
-  Calendar, 
-  Image as ImageIcon, 
-  Info, 
-  Mail, 
   Menu, 
   X, 
   Smartphone, 
-  MessageSquare,
-  MessageCircle
+  MessageCircle,
+  MapPin,
+  Phone,
+  Mail,
+  Radio
 } from 'lucide-react'
-import Player from './Player'
 
 interface ClientShellProps {
   children: React.ReactNode
 }
 
+interface BeforeInstallPromptEvent extends Event {
+  readonly platforms: string[];
+  readonly userChoice: Promise<{
+    outcome: 'accepted' | 'dismissed';
+    platform: string;
+  }>;
+  prompt(): Promise<void>;
+}
+
+const whatsappConfig = {
+  numero: '5532999999999',
+  mensagem: 'Olá! Estou ouvindo a Ecológica FM de São João del-Rei e gostaria de mandar um recado!'
+}
+
 export default function ClientShell({ children }: ClientShellProps) {
   const pathname = usePathname()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [showInstallBtn, setShowInstallBtn] = useState(false)
   const [showCookieBanner, setShowCookieBanner] = useState(false)
-  const [whatsappConfig, setWhatsappConfig] = useState({
-    numero: '5532999999999',
-    mensagem: 'Olá! Estou ouvindo a Ecológica FM de São João del-Rei e gostaria de mandar um recado!'
-  })
 
   // Check if admin path
   const isAdmin = pathname.startsWith('/admin')
@@ -40,29 +46,61 @@ export default function ClientShell({ children }: ClientShellProps) {
   useEffect(() => {
     // Service worker
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').then(
-          (registration) => {
-            console.log('ServiceWorker registrado com sucesso:', registration.scope)
-          },
-          (err) => {
-            console.log('Falha ao registrar ServiceWorker:', err)
-          }
-        )
-      })
+      if (process.env.NODE_ENV === 'production') {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').then(
+            (registration) => {
+              console.log('ServiceWorker registrado com sucesso:', registration.scope)
+            },
+            (err) => {
+              console.log('Falha ao registrar ServiceWorker:', err)
+            }
+          )
+        })
+      } else {
+        // In development mode, unregister any active service worker to prevent HMR reload loop
+        const swCleaned = sessionStorage.getItem('sw_cleaned_dev')
+        if (!swCleaned) {
+          navigator.serviceWorker.getRegistrations().then((registrations) => {
+            if (registrations.length > 0) {
+              Promise.all(registrations.map(r => r.unregister())).then(() => {
+                console.log('Service workers desregistrados em desenvolvimento.')
+                sessionStorage.setItem('sw_cleaned_dev', 'true')
+                if (typeof caches !== 'undefined') {
+                  caches.keys().then((names) => {
+                    Promise.all(names.map(name => caches.delete(name))).then(() => {
+                      window.location.reload()
+                    })
+                  })
+                } else {
+                  window.location.reload()
+                }
+              })
+            } else {
+              sessionStorage.setItem('sw_cleaned_dev', 'true')
+            }
+          })
+        }
+      }
     }
 
     // PWA install prompt
-    window.addEventListener('beforeinstallprompt', (e) => {
+    const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault()
-      setDeferredPrompt(e)
+      setDeferredPrompt(e as BeforeInstallPromptEvent)
       setShowInstallBtn(true)
-    })
+    }
 
-    // Cookie consent
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+
+    // Cookie consent (run asynchronously to avoid React 19 setState warnings in effect)
     const consent = localStorage.getItem('ecologica_cookie_consent')
     if (!consent) {
-      setShowCookieBanner(true)
+      setTimeout(() => setShowCookieBanner(true), 0)
+    }
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
     }
   }, [])
 
@@ -81,156 +119,298 @@ export default function ClientShell({ children }: ClientShellProps) {
   }
 
   const menuItems = [
-    { name: 'Início', href: '/', icon: Radio },
-    { name: 'Notícias', href: '#noticias', icon: Newspaper },
-    { name: 'Programação', href: '#programacao', icon: Calendar },
-    { name: 'Eventos & Fotos', href: '#eventos', icon: ImageIcon },
-    { name: 'Institucional', href: '#institucional', icon: Info },
-    { name: 'Contato', href: '#contato', icon: Mail },
+    { name: 'Início', href: '/' },
+    { name: 'Notícias', href: '/noticias' },
+    { name: 'Equipe', href: '/equipe' },
+    { name: 'Contato', href: '/contato' },
   ]
 
-  // If in admin dashboard, we render a completely different layout or just let the page handle it.
+  // If in admin dashboard, we render a simple dark container to avoid breaking its style
   if (isAdmin) {
     return <div className="min-h-screen bg-[#121212] text-white">{children}</div>
   }
 
   return (
-    <div className="flex h-screen flex-col bg-[#121212] text-white overflow-hidden">
-      <div className="flex flex-1 overflow-hidden">
-        
-        {/* SIDEBAR DESKTOP - SPOTIFY STYLE */}
-        <aside className="hidden md:flex flex-col w-64 bg-[#070707] p-6 justify-between select-none">
-          <div className="space-y-6">
-            <Link href="/" className="flex items-center space-x-3 group">
-              <div className="w-10 h-10 rounded-full bg-[#1DB954] flex items-center justify-center font-bold text-white shadow-md shadow-[#1db954]/20 group-hover:scale-105 transition-transform">
-                📻
-              </div>
-              <div>
-                <span className="font-extrabold text-lg tracking-wider block">ECOLÓGICA</span>
-                <span className="text-xs font-semibold text-[#1DB954] block mt-[-4px]">98,7 FM</span>
-              </div>
-            </Link>
+    <div className="flex min-h-screen flex-col bg-[#F4F6F4] text-[#1C2421] font-sans">
+      
+      {/* HEADER / NAVIGATION - TOP ROW */}
+      <header className="sticky top-0 z-50 w-full glass border-b border-neutral-200/50 backdrop-blur-md shadow-sm select-none">
+        <div className="mx-auto max-w-7xl px-4 md:px-8 h-20 flex items-center justify-between">
+          {/* Logo Section */}
+          <Link href="/" className="flex items-center space-x-3 group">
+            <div className="w-10 h-10 rounded-full bg-[#009E49] flex items-center justify-center font-bold text-white shadow-md shadow-[#009E49]/20 group-hover:scale-105 transition-all">
+              🍃
+            </div>
+            <div className="flex flex-col">
+              <span className="font-extrabold text-base tracking-wider text-[#1C2421] group-hover:text-[#009E49] transition-colors leading-tight">
+                Rádio Ecológica
+              </span>
+              <span className="text-[10px] font-bold text-[#009E49] tracking-widest mt-[-2px]">
+                FM 98.7
+              </span>
+            </div>
+          </Link>
 
-            <nav className="space-y-2 pt-4">
-              {menuItems.map((item) => {
-                const Icon = item.icon
-                // simple hash routing scroll or path checking
-                const isActive = pathname === item.href || (item.href !== '/' && pathname.includes(item.href))
-                return (
-                  <Link 
-                    key={item.name} 
-                    href={item.href}
-                    className={`flex items-center space-x-4 px-4 py-3 rounded-lg text-sm font-semibold transition-all duration-200 ${
-                      isActive 
-                        ? 'bg-[#1E1E1E] text-[#1DB954]' 
-                        : 'text-[#B3B3B3] hover:text-white hover:bg-[#151515]'
-                    }`}
-                  >
-                    <Icon className="w-5 h-5" />
-                    <span>{item.name}</span>
-                  </Link>
-                )
-              })}
-            </nav>
-          </div>
+          {/* Navigation Links - Desktop */}
+          <nav className="hidden md:flex items-center space-x-8">
+            {menuItems.map((item) => {
+              // Simple check if active (since it's a hash routing layout)
+              return (
+                <Link 
+                  key={item.name} 
+                  href={item.href}
+                  className="text-sm font-bold text-[#66706B] hover:text-[#009E49] relative py-1 transition-colors group/link"
+                >
+                  {item.name}
+                  <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-[#009E49] transition-all duration-200 group-hover/link:w-full"></span>
+                </Link>
+              )
+            })}
+          </nav>
 
-          <div className="space-y-4">
+          {/* Right Header Buttons (Desktop Install PWA / Mobile Menu) */}
+          <div className="flex items-center space-x-4">
             {showInstallBtn && (
               <button 
                 onClick={handleInstallApp}
-                className="w-full flex items-center justify-center space-x-2 bg-[#1DB954] hover:bg-[#1ed760] text-black font-bold py-2.5 px-4 rounded-full text-xs tracking-wider uppercase transition-all duration-200 cursor-pointer shadow-lg shadow-[#1db954]/10"
+                className="hidden md:flex items-center space-x-2 bg-[#009E49] hover:bg-[#00B855] text-white font-bold py-2 px-4 rounded-full text-xs tracking-wider uppercase transition-all duration-200 cursor-pointer shadow-md shadow-[#009E49]/15"
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+                <span>Instalar App</span>
+              </button>
+            )}
+
+            {/* Mobile Menu Trigger */}
+            <button 
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="md:hidden p-2 text-[#66706B] hover:text-[#1C2421] transition-colors focus:outline-none"
+            >
+              {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* MOBILE NAVIGATION OVERLAY */}
+      {isMobileMenuOpen && (
+        <div className="fixed inset-0 bg-[#F4F6F4]/98 z-40 flex flex-col justify-center p-8 md:hidden transition-all duration-300">
+          <button 
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="absolute top-6 right-6 text-[#66706B] hover:text-[#1C2421]"
+          >
+            <X className="w-8 h-8" />
+          </button>
+          <nav className="flex flex-col space-y-8 text-center text-2xl font-bold">
+            {menuItems.map((item) => (
+              <Link 
+                key={item.name} 
+                href={item.href}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="text-[#66706B] hover:text-[#009E49] transition-colors"
+              >
+                {item.name}
+              </Link>
+            ))}
+            {showInstallBtn && (
+              <button 
+                onClick={() => {
+                  setIsMobileMenuOpen(false)
+                  handleInstallApp()
+                }}
+                className="mx-auto flex items-center space-x-2 bg-[#009E49] hover:bg-[#00B855] text-white font-bold py-3 px-6 rounded-full text-sm transition-all"
               >
                 <Smartphone className="w-4 h-4" />
                 <span>Instalar Aplicativo</span>
               </button>
             )}
+          </nav>
+        </div>
+      )}
 
-            <Link 
-              href="/admin" 
-              className="block text-center text-xs text-[#B3B3B3] hover:text-white transition-colors py-2"
-            >
-              Área Administrativa
-            </Link>
-          </div>
-        </aside>
+      {/* MAIN DISPLAY AREA */}
+      <main className="flex-1 flex flex-col min-w-0 relative pb-20">
+        <div className="flex-1 w-full mx-auto max-w-7xl">
+          {children}
+        </div>
+      </main>
 
-        {/* MAIN DISPLAY AREA */}
-        <main className="flex-1 flex flex-col min-w-0 bg-gradient-to-b from-[#181818] to-[#121212] overflow-y-auto relative pb-28">
+      {/* FOOTER */}
+      <footer className="w-full bg-[#1C2421] text-neutral-300 border-t border-neutral-800/30 pt-16 pb-8 px-4 md:px-8">
+        <div className="mx-auto max-w-7xl grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-12 pb-12 border-b border-neutral-800">
           
-          {/* HEADER MOBILE */}
-          <header className="md:hidden flex items-center justify-between p-4 bg-[#070707]/90 sticky top-0 z-40 border-b border-white/5 backdrop-blur-md">
-            <Link href="/" className="flex items-center space-x-2">
-              <span className="w-8 h-8 rounded-full bg-[#1DB954] flex items-center justify-center text-sm">📻</span>
-              <span className="font-extrabold text-sm tracking-widest">ECOLÓGICA 98.7</span>
-            </Link>
-            
+          {/* Col 1: About */}
+          <div className="space-y-4">
             <div className="flex items-center space-x-3">
-              {showInstallBtn && (
-                <button 
-                  onClick={handleInstallApp}
-                  className="bg-[#1DB954] text-black p-1.5 rounded-full"
-                  title="Instalar App"
-                >
-                  <Smartphone className="w-4 h-4" />
-                </button>
-              )}
-              <button 
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="text-[#B3B3B3] hover:text-white"
-              >
-                {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-              </button>
+              <div className="w-9 h-9 rounded-full bg-[#009E49] flex items-center justify-center font-bold text-white shadow-md shadow-[#009E49]/20">
+                🍃
+              </div>
+              <div className="flex flex-col">
+                <span className="font-extrabold text-base tracking-wider text-white leading-tight">
+                  Rádio Ecológica
+                </span>
+                <span className="text-[10px] font-bold text-[#009E49] tracking-widest mt-[-2px]">
+                  FM 98.7
+                </span>
+              </div>
             </div>
-          </header>
-
-          {/* MOBILE NAV OVERLAY */}
-          {isMobileMenuOpen && (
-            <div className="fixed inset-0 bg-black/95 z-40 flex flex-col justify-center p-8 md:hidden">
-              <button 
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="absolute top-4 right-4 text-white"
-              >
-                <X className="w-8 h-8" />
-              </button>
-              <nav className="flex flex-col space-y-6 text-center text-2xl font-bold">
-                {menuItems.map((item) => (
-                  <Link 
-                    key={item.name} 
-                    href={item.href}
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="hover:text-[#1DB954] transition-colors"
-                  >
-                    {item.name}
-                  </Link>
-                ))}
-                <Link 
-                  href="/admin" 
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="text-sm text-gray-500 hover:text-white transition-colors"
-                >
-                  Área Administrativa
-                </Link>
-              </nav>
+            <p className="text-xs text-neutral-400 leading-relaxed max-w-sm">
+              Sintonize na frequência verde da nossa região. Cultura, notícias locais, preservação ambiental e a melhor seleção musical direta de São João del-Rei e do Campo das Vertentes.
+            </p>
+            <div className="flex items-center space-x-2 text-[11px] text-neutral-500 font-bold uppercase tracking-wider">
+              <Radio className="w-3.5 h-3.5 text-[#009E49]" />
+              <span>Frequência Comunitária</span>
             </div>
-          )}
-
-          {/* PAGE INNER CONTENT */}
-          <div className="flex-1">
-            {children}
           </div>
 
-        </main>
-      </div>
+          {/* Col 2: Navigation */}
+          <div className="space-y-4">
+            <h4 className="text-sm font-extrabold text-white uppercase tracking-wider border-l-2 border-[#009E49] pl-3">
+              Navegação
+            </h4>
+            <ul className="space-y-2.5 text-xs font-semibold">
+              <li>
+                <Link href="/" className="hover:text-[#009E49] transition-colors flex items-center space-x-1.5 group/item">
+                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-600 group-hover/item:bg-[#009E49] transition-colors"></span>
+                  <span>Início</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/noticias" className="hover:text-[#009E49] transition-colors flex items-center space-x-1.5 group/item">
+                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-600 group-hover/item:bg-[#009E49] transition-colors"></span>
+                  <span>Notícias</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/equipe" className="hover:text-[#009E49] transition-colors flex items-center space-x-1.5 group/item">
+                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-600 group-hover/item:bg-[#009E49] transition-colors"></span>
+                  <span>Equipe</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/contato" className="hover:text-[#009E49] transition-colors flex items-center space-x-1.5 group/item">
+                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-600 group-hover/item:bg-[#009E49] transition-colors"></span>
+                  <span>Contato</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/pedir-musica" className="hover:text-[#009E49] transition-colors flex items-center space-x-1.5 group/item">
+                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-600 group-hover/item:bg-[#009E49] transition-colors"></span>
+                  <span>Pedir Música</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/eventos" className="hover:text-[#009E49] transition-colors flex items-center space-x-1.5 group/item">
+                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-600 group-hover/item:bg-[#009E49] transition-colors"></span>
+                  <span>Eventos</span>
+                </Link>
+              </li>
+            </ul>
+          </div>
 
-      {/* PERSISTENT PLAYER AT THE BOTTOM */}
-      <Player />
+          {/* Col 3: Contacts */}
+          <div className="space-y-4">
+            <h4 className="text-sm font-extrabold text-white uppercase tracking-wider border-l-2 border-[#009E49] pl-3">
+              Fale Conosco
+            </h4>
+            <ul className="space-y-3 text-xs">
+              <li className="flex items-start space-x-2.5">
+                <MapPin className="w-4 h-4 text-[#009E49] mt-0.5 flex-shrink-0" />
+                <span className="text-neutral-400">
+                  Rua Getúlio Vargas, Centro Histórico, São João del-Rei - MG, CEP 36300-000
+                </span>
+              </li>
+              <li className="flex items-center space-x-2.5">
+                <Phone className="w-4 h-4 text-[#009E49] flex-shrink-0" />
+                <span className="text-neutral-400">(32) 3371-XXXX</span>
+              </li>
+              <li className="flex items-center space-x-2.5">
+                <MessageCircle className="w-4 h-4 text-[#009E49] flex-shrink-0" />
+                <span className="text-neutral-400">WhatsApp: (32) 99999-9999</span>
+              </li>
+              <li className="flex items-center space-x-2.5">
+                <Mail className="w-4 h-4 text-[#009E49] flex-shrink-0" />
+                <span className="text-neutral-400">contato@radioecologicafm.com.br</span>
+              </li>
+            </ul>
+          </div>
 
-      {/* FLOATING WHATSAPP BUTTON (Configurable in admin) */}
+          {/* Col 4: Social & App */}
+          <div className="space-y-4">
+            <h4 className="text-sm font-extrabold text-white uppercase tracking-wider border-l-2 border-[#009E49] pl-3">
+              Conecte-se
+            </h4>
+            <p className="text-xs text-neutral-400 leading-relaxed">
+              Siga nossas redes sociais para acompanhar os bastidores e transmissões de vídeo ao vivo.
+            </p>
+            <div className="flex items-center space-x-3.5">
+              <a 
+                href="https://instagram.com" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#009E49] text-white flex items-center justify-center transition-all hover:scale-105"
+                title="Instagram"
+              >
+                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.051.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z" />
+                </svg>
+              </a>
+              <a 
+                href="https://facebook.com" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#009E49] text-white flex items-center justify-center transition-all hover:scale-105"
+                title="Facebook"
+              >
+                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+                </svg>
+              </a>
+              <a 
+                href="https://youtube.com" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#009E49] text-white flex items-center justify-center transition-all hover:scale-105"
+                title="YouTube"
+              >
+                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M23.498 6.163a3.003 3.003 0 00-2.11-2.11C19.518 3.545 12 3.545 12 3.545s-7.518 0-9.388.507a3.003 3.003 0 00-2.11 2.11C0 8.033 0 12 0 12s0 3.967.502 5.837a3.003 3.003 0 002.11 2.11c1.87.508 9.388.508 9.388.508s7.519 0 9.388-.508a3.002 3.002 0 002.11-2.11C24 15.967 24 12 24 12s0-3.967-.502-5.837zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+                </svg>
+              </a>
+            </div>
+            {showInstallBtn && (
+              <div className="pt-2">
+                <button
+                  onClick={handleInstallApp}
+                  className="flex items-center space-x-2 bg-neutral-800 hover:bg-[#009E49] text-white font-bold py-2.5 px-4.5 rounded-full text-[11px] tracking-wider uppercase transition-all duration-200 cursor-pointer shadow-sm"
+                >
+                  <Smartphone className="w-3.5 h-3.5 text-[#009E49]" />
+                  <span>Baixar Nosso App</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+        </div>
+
+        {/* Bottom Copyright */}
+        <div className="mx-auto max-w-7xl pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-center text-xs text-neutral-500 font-semibold">
+          <div>
+            © 2026 Rádio Ecológica FM 98.7. Todos os direitos reservados.
+          </div>
+          <div className="flex items-center space-x-1">
+            <span>Desenvolvido com</span>
+            <span className="text-red-500">❤️</span>
+            <span>para São João del-Rei e Tiradentes</span>
+          </div>
+        </div>
+      </footer>
+
+      {/* FLOATING WHATSAPP BUTTON */}
       <a
         href={`https://wa.me/${whatsappConfig.numero}?text=${encodeURIComponent(whatsappConfig.mensagem)}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="fixed right-6 bottom-24 md:bottom-28 z-40 w-14 h-14 bg-[#25D366] hover:bg-[#20ba5a] rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-all duration-200 group cursor-pointer"
+        className="fixed right-6 bottom-6 z-40 w-14 h-14 bg-[#25D366] hover:bg-[#20ba5a] rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-all duration-200 group cursor-pointer"
         title="Fale no WhatsApp"
       >
         <MessageCircle className="w-8 h-8 text-white" />
@@ -241,15 +421,15 @@ export default function ClientShell({ children }: ClientShellProps) {
 
       {/* COOKIE / LGPD BANNER */}
       {showCookieBanner && (
-        <div className="fixed bottom-24 md:bottom-28 left-4 right-4 md:left-6 md:right-auto md:max-w-md bg-[#1E1E1E] border border-white/10 p-5 rounded-xl shadow-2xl z-50 animate-bounce-short flex flex-col space-y-3">
-          <div className="text-sm font-semibold text-white">🔒 Respeito à sua Privacidade</div>
-          <p className="text-xs text-[#B3B3B3] leading-relaxed">
-            A Rádio Ecológica FM utiliza cookies e dados de navegação para melhorar sua experiência. Ao continuar, você concorda com nossos <Link href="#privacidade" className="text-[#1DB954] underline">Termos de Uso</Link> e <Link href="#privacidade" className="text-[#1DB954] underline">Política de Privacidade</Link>.
+        <div className="fixed bottom-6 left-6 right-6 md:right-auto md:max-w-md bg-white border border-neutral-200 p-5 rounded-xl shadow-xl z-50 animate-bounce-short flex flex-col space-y-3">
+          <div className="text-sm font-bold text-[#1C2421]">🔒 Respeito à sua Privacidade</div>
+          <p className="text-xs text-[#66706B] leading-relaxed">
+            A Rádio Ecológica FM utiliza cookies e dados de navegação para melhorar sua experiência. Ao continuar, você concorda com nossos <Link href="#privacidade" className="text-[#009E49] font-semibold hover:underline">Termos de Uso</Link> e <Link href="#privacidade" className="text-[#009E49] font-semibold hover:underline">Política de Privacidade</Link>.
           </p>
-          <div className="flex justify-end space-x-3">
+          <div className="flex justify-end">
             <button 
               onClick={acceptCookies}
-              className="bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2 px-4 rounded-full transition-colors cursor-pointer"
+              className="bg-[#009E49] hover:bg-[#00B855] text-white text-xs font-bold py-2 px-5 rounded-full transition-colors cursor-pointer"
             >
               Aceitar e Ouvir
             </button>

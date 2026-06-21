@@ -7,14 +7,22 @@ import {
   Volume2, 
   VolumeX, 
   History, 
-  Radio, 
-  Music,
-  Heart,
-  ChevronUp,
-  X,
-  MessageSquare
+  X
 } from 'lucide-react'
 import { db } from '@/lib/db'
+
+interface PlayerHistoryItem {
+  id: string
+  titulo: string
+  artista: string
+  capa_url: string
+  tocado_em: string
+}
+
+// Pure helper function defined outside the React component to avoid purity/impure-function lint warnings
+const getStreamUrlWithCacheBust = (baseStreamUrl: string): string => {
+  return `${baseStreamUrl}?cb=${Date.now()}`
+}
 
 export default function Player() {
   const [isPlaying, setIsPlaying] = useState(false)
@@ -23,17 +31,17 @@ export default function Player() {
   const [currentTrack, setCurrentTrack] = useState({
     title: 'Carregando...',
     artist: 'Rádio Ecológica FM',
-    coverUrl: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&q=80&w=150',
+    coverUrl: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&q=80&w=300',
     isLive: true
   })
-  const [historico, setHistorico] = useState<any[]>([])
+  const [historico, setHistorico] = useState<PlayerHistoryItem[]>([])
   const [showHistory, setShowHistory] = useState(false)
   const [useBackupStream, setUseBackupStream] = useState(false)
   
   const audioRef = useRef<HTMLAudioElement | null>(null)
   
   const streamPrincipal = 'https://server06.srvsh.com.br:7440/;'
-  const streamReserva = 'https://server06.srvsh.com.br:7440/;' // standard Shoutcast fallback suffix
+  const streamReserva = 'https://server06.srvsh.com.br:7440/;' // fallback contingency suffix
 
   // Fetch Metadata & Last Played History
   useEffect(() => {
@@ -52,7 +60,7 @@ export default function Player() {
             )
             const coverData = await coverRes.json()
             const coverUrl = coverData.results?.[0]?.artworkUrl100?.replace('100x100bb', '300x300bb') 
-              || 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&q=80&w=150'
+              || 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&q=80&w=300'
 
             setCurrentTrack({
               title: data.title,
@@ -62,7 +70,7 @@ export default function Player() {
             })
 
             // Update local history
-            const newHistoryItem = {
+            const newHistoryItem: PlayerHistoryItem = {
               id: Date.now().toString(),
               titulo: data.title,
               artista: data.artist,
@@ -113,9 +121,9 @@ export default function Player() {
       audioRef.current.pause()
       setIsPlaying(false)
     } else {
-      // Shoutcast stream cache-busting to ensure true real-time streaming when playing again
-      const cacheBust = `?cb=${Date.now()}`
-      audioRef.current.src = (useBackupStream ? streamReserva : streamPrincipal) + cacheBust
+      // Shoutcast stream cache-busting using pure helper function
+      const cacheBustSrc = getStreamUrlWithCacheBust(useBackupStream ? streamReserva : streamPrincipal)
+      audioRef.current.src = cacheBustSrc
       audioRef.current.load()
       
       const playPromise = audioRef.current.play()
@@ -134,90 +142,108 @@ export default function Player() {
     console.warn('Erro detectado no streaming principal. Alternando para streaming reserva/backup...')
     setUseBackupStream(true)
     if (audioRef.current) {
-      const cacheBust = `?cb=${Date.now()}`
-      audioRef.current.src = streamReserva + cacheBust
+      const cacheBustSrc = getStreamUrlWithCacheBust(streamReserva)
+      audioRef.current.src = cacheBustSrc
       audioRef.current.load()
       audioRef.current.play()
         .then(() => setIsPlaying(true))
-        .catch(e => console.error('Erro ao iniciar streaming reserva:', e))
+        .catch(err => console.error('Erro ao reproduzir stream reserva:', err))
     }
   }
 
-  const toggleMute = () => {
-    setIsMuted(!isMuted)
-  }
-
   return (
-    <>
-      <div className="fixed bottom-0 left-0 right-0 bg-[#181818] border-t border-white/5 px-4 py-3 md:py-4 flex items-center justify-between z-50 shadow-2xl glass select-none">
+    <div className="w-full space-y-4">
+      {/* Hidden native audio element */}
+      <audio 
+        ref={audioRef} 
+        preload="none"
+        crossOrigin="anonymous"
+        onError={handleStreamError}
+      />
+
+      {/* HERO PLAYER CARD - MOCKUP STYLE (Beige, Sand tone) */}
+      <div className="w-full bg-[#EFECE6] rounded-[32px] p-6 md:p-8 shadow-sm flex flex-col md:flex-row items-center gap-6 md:gap-8 transition-all relative overflow-hidden select-none border border-neutral-200/20">
         
-        {/* Left Side: Song info */}
-        <div className="flex items-center space-x-3 w-1/3 min-w-0">
-          <div className="relative w-12 h-12 md:w-14 md:h-14 rounded-md overflow-hidden flex-shrink-0 bg-neutral-800 shadow-md">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img 
-              src={currentTrack.coverUrl} 
-              alt={currentTrack.title}
-              className="w-full h-full object-cover"
-            />
-            {isPlaying && (
-              <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                <div className="flex items-end space-x-0.5 h-4 w-4">
-                  <div className="bg-[#1DB954] w-0.5 animate-[pulse_0.8s_infinite_alternate] h-full" style={{ animationDelay: '0.1s' }}></div>
-                  <div className="bg-[#1DB954] w-0.5 animate-[pulse_0.8s_infinite_alternate] h-2/3" style={{ animationDelay: '0.3s' }}></div>
-                  <div className="bg-[#1DB954] w-0.5 animate-[pulse_0.8s_infinite_alternate] h-full" style={{ animationDelay: '0.5s' }}></div>
-                </div>
-              </div>
-            )}
-          </div>
-          
-          <div className="min-w-0">
-            <h4 className="text-sm font-bold text-white truncate hover:underline cursor-pointer">{currentTrack.title}</h4>
-            <p className="text-xs text-[#B3B3B3] truncate">{currentTrack.artist}</p>
-            <div className="flex items-center space-x-1.5 mt-0.5">
-              <span className="w-2 h-2 rounded-full bg-[#1DB954] animate-ping"></span>
-              <span className="text-[10px] font-bold text-[#1DB954] tracking-widest uppercase">No Ar</span>
-            </div>
-          </div>
+        {/* Leaf design accent in card background */}
+        <div className="absolute -bottom-10 -right-10 w-40 h-40 opacity-5 pointer-events-none">
+          <svg viewBox="0 0 100 100" fill="currentColor" className="text-[#009E49]">
+            <path d="M50,10 C30,30 20,50 30,70 C40,90 60,90 70,70 C80,50 70,30 50,10 Z" />
+          </svg>
         </div>
 
-        {/* Center: Controls */}
-        <div className="flex flex-col items-center space-y-1 w-1/3">
-          <div className="flex items-center space-x-4">
-            {/* History Button */}
-            <button 
-              onClick={() => setShowHistory(true)}
-              className="text-[#B3B3B3] hover:text-white transition-colors cursor-pointer"
-              title="Histórico de músicas"
-            >
-              <History className="w-5 h-5" />
-            </button>
+        {/* Left Side: Album Cover */}
+        <div className="w-48 h-48 md:w-56 md:h-56 rounded-2xl overflow-hidden shadow-md bg-neutral-200 flex-shrink-0 relative group">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img 
+            src={currentTrack.coverUrl} 
+            alt="Capa do álbum" 
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+          {currentTrack.isLive && (
+            <div className="absolute inset-0 bg-black/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+              <span className="text-[10px] text-white font-bold bg-black/60 px-3 py-1 rounded-full uppercase tracking-wider">
+                Ao Vivo
+              </span>
+            </div>
+          )}
+        </div>
 
-            {/* Play Button */}
+        {/* Right Side: Track Info & Controls */}
+        <div className="flex-1 flex flex-col justify-center items-center md:items-start text-center md:text-left space-y-4 w-full">
+          <div className="space-y-2">
+            {/* Live Indicator */}
+            <div className="flex items-center justify-center md:justify-start space-x-2">
+              <span className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse"></span>
+              <span className="text-[11px] font-extrabold text-red-500 uppercase tracking-widest">
+                AO VIVO
+              </span>
+              {useBackupStream && (
+                <span className="text-[9px] bg-amber-500/10 text-amber-700 px-2 py-0.5 rounded font-bold border border-amber-500/10">
+                  Backup Stream
+                </span>
+              )}
+            </div>
+
+            {/* Song Title (Bold serif/sans style) */}
+            <h2 className="text-2xl md:text-3xl lg:text-4xl font-black text-[#1C2421] leading-tight line-clamp-2">
+              {currentTrack.title}
+            </h2>
+
+            {/* Artist Name */}
+            <p className="text-base font-medium text-[#66706B]">
+              {currentTrack.artist}
+            </p>
+          </div>
+
+          {/* Controls Row (Play, Mute, Volume, History Button) */}
+          <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 pt-2 w-full">
+            {/* Main Play Button */}
             <button 
               onClick={togglePlay}
-              className="w-10 h-10 md:w-12 md:h-12 bg-white text-black hover:scale-105 active:scale-95 transition-all duration-200 rounded-full flex items-center justify-center shadow-lg shadow-white/5 cursor-pointer"
+              className="w-16 h-16 rounded-full bg-[#009E49] hover:bg-[#00B855] text-white flex items-center justify-center shadow-lg hover:scale-105 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#009E49]/40"
+              title={isPlaying ? 'Pausar' : 'Ouvir Rádio'}
             >
-              {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
+              {isPlaying ? (
+                <Pause className="w-7 h-7 fill-current" />
+              ) : (
+                <Play className="w-7 h-7 fill-current translate-x-0.5" />
+              )}
             </button>
 
-            {/* Pedidos Rápido Trigger */}
-            <a 
-              href="#pedidos" 
-              className="text-[#B3B3B3] hover:text-white transition-colors cursor-pointer"
-              title="Pedir Música"
+            {/* Mute Toggle */}
+            <button 
+              onClick={() => setIsMuted(!isMuted)}
+              className="p-3 rounded-full hover:bg-black/5 text-[#66706B] hover:text-[#1C2421] transition-colors cursor-pointer focus:outline-none"
+              title={isMuted ? 'Ativar som' : 'Mutar'}
             >
-              <Heart className="w-5 h-5 hover:fill-[#1DB954] hover:text-[#1DB954]" />
-            </a>
-          </div>
-        </div>
-
-        {/* Right Side: Volume & Chat Toggle */}
-        <div className="flex items-center justify-end space-x-3 w-1/3">
-          <div className="hidden md:flex items-center space-x-2 w-28">
-            <button onClick={toggleMute} className="text-[#B3B3B3] hover:text-white cursor-pointer">
-              {isMuted || volume === 0 ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+              {isMuted || volume === 0 ? (
+                <VolumeX className="w-5.5 h-5.5" />
+              ) : (
+                <Volume2 className="w-5.5 h-5.5" />
+              )}
             </button>
+
+            {/* Volume Slider */}
             <input 
               type="range"
               min="0"
@@ -225,87 +251,75 @@ export default function Player() {
               step="0.01"
               value={isMuted ? 0 : volume}
               onChange={(e) => {
-                setVolume(Number(e.target.value))
-                setIsMuted(false)
+                setVolume(parseFloat(e.target.value))
+                if (isMuted) setIsMuted(false)
               }}
-              className="w-full h-1 bg-[#404040] hover:bg-[#5e5e5e] rounded-lg appearance-none cursor-pointer accent-[#1DB954]"
+              className="w-24 md:w-32 accent-[#009E49] bg-neutral-300 h-1.5 rounded-lg appearance-none cursor-pointer focus:outline-none"
+              title="Ajustar Volume"
             />
+
+            {/* History Toggle Button */}
+            <button 
+              onClick={() => setShowHistory(!showHistory)}
+              className={`p-3 rounded-full transition-colors flex items-center space-x-1.5 text-xs font-bold ${
+                showHistory 
+                  ? 'bg-[#009E49] text-white' 
+                  : 'hover:bg-black/5 text-[#66706B] hover:text-[#1C2421]'
+              } cursor-pointer focus:outline-none`}
+              title="Músicas tocadas recentemente"
+            >
+              <History className="w-5 h-5" />
+              <span className="hidden sm:inline">Histórico</span>
+            </button>
           </div>
-
-          <a 
-            href="#chat" 
-            className="p-2 bg-[#282828] text-white hover:bg-[#383838] rounded-full transition-colors cursor-pointer flex items-center justify-center"
-            title="Chat ao Vivo"
-          >
-            <MessageSquare className="w-4 h-4 text-[#1DB954]" />
-          </a>
         </div>
-
       </div>
 
-      {/* HIDDEN HTML5 AUDIO TAG */}
-      <audio 
-        ref={audioRef} 
-        onError={handleStreamError} 
-        preload="none"
-      />
-
-      {/* DRAWER: MUSIC HISTORY (Últimas 20) */}
+      {/* TRACK HISTORY DRAWER / TOGGLE SECTION */}
       {showHistory && (
-        <div className="fixed inset-0 bg-black/80 z-50 flex justify-end animate-fade-in backdrop-blur-sm">
-          <div className="w-full max-w-md bg-[#121212] border-l border-white/5 h-full flex flex-col p-6 overflow-hidden relative shadow-2xl">
-            
-            <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-4">
-              <div className="flex items-center space-x-2">
-                <History className="w-5 h-5 text-[#1DB954]" />
-                <h3 className="text-lg font-bold text-white">Histórico de Músicas</h3>
+        <div className="bg-white border border-neutral-200/60 rounded-[24px] p-6 shadow-sm animate-[fadeIn_0.2s_ease-out]">
+          <div className="flex items-center justify-between border-b border-neutral-100 pb-4 mb-4">
+            <div className="flex items-center space-x-2">
+              <History className="w-5 h-5 text-[#009E49]" />
+              <h3 className="font-extrabold text-sm text-[#1C2421] uppercase tracking-wider">
+                Músicas Tocadas Recentemente
+              </h3>
+            </div>
+            <button 
+              onClick={() => setShowHistory(false)}
+              className="p-1 rounded-full hover:bg-neutral-100 text-neutral-400 hover:text-neutral-700"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-h-[300px] overflow-y-auto pr-1">
+            {historico.length === 0 ? (
+              <div className="col-span-full text-center py-6 text-xs text-neutral-400 italic">
+                Nenhuma música registrada no histórico ainda.
               </div>
-              <button 
-                onClick={() => setShowHistory(false)}
-                className="text-[#B3B3B3] hover:text-white cursor-pointer"
-              >
-                <X className="w-6 h-6" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto space-y-3 pr-2">
-              {historico.length === 0 ? (
-                <div className="text-center text-[#B3B3B3] py-10">
-                  <Music className="w-12 h-12 mx-auto mb-2 text-[#282828] animate-pulse" />
-                  Nenhuma música no histórico ainda.
-                </div>
-              ) : (
-                historico.map((item, idx) => (
-                  <div 
-                    key={item.id || idx} 
-                    className="flex items-center space-x-3 p-2 rounded-lg bg-[#1E1E1E]/40 border border-transparent hover:border-white/5 hover:bg-[#1E1E1E] transition-all duration-150"
-                  >
-                    <img 
-                      src={item.capa_url} 
-                      alt={item.titulo} 
-                      className="w-10 h-10 rounded-md object-cover flex-shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <h4 className="text-sm font-semibold text-white truncate">{item.titulo}</h4>
-                      <p className="text-xs text-[#B3B3B3] truncate">{item.artista}</p>
-                    </div>
-                    <span className="text-[10px] font-semibold text-[#1DB954] bg-[#1DB954]/10 py-1 px-2 rounded-full">
-                      {item.tocado_em}
-                    </span>
+            ) : (
+              historico.map((track) => (
+                <div 
+                  key={track.id} 
+                  className="flex items-center space-x-3 p-2 rounded-xl hover:bg-neutral-50 transition-colors border border-neutral-100/50"
+                >
+                  <img 
+                    src={track.capa_url} 
+                    alt={track.titulo} 
+                    className="w-11 h-11 rounded-lg object-cover bg-neutral-100 flex-shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h4 className="font-bold text-xs text-[#1C2421] truncate">{track.titulo}</h4>
+                    <p className="text-[10px] text-neutral-500 truncate">{track.artista}</p>
+                    <span className="text-[9px] text-[#009E49] font-bold mt-0.5 block">🕒 {track.tocado_em}</span>
                   </div>
-                ))
-              )}
-            </div>
-
-            <div className="pt-4 border-t border-white/10 text-center">
-              <p className="text-xs text-[#B3B3B3]">
-                Tocando 24 horas por dia o melhor do Flashback.
-              </p>
-            </div>
-
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}
-    </>
+    </div>
   )
 }

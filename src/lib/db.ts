@@ -51,6 +51,16 @@ export interface Noticia {
   publicado_em: string
 }
 
+export interface ArticleParceiro {
+  id: string
+  titulo: string
+  jornal: string
+  url: string
+  foto_url: string
+  publicado_em: string
+  resumo: string
+}
+
 export interface Patrocinador {
   id: string
   nome: string
@@ -196,7 +206,39 @@ const mockPatrocinadores: Patrocinador[] = [
 
 const mockBanners: Banner[] = [
   { id: 'b1', patrocinador_id: 's1', tipo: 'topo_cabecalho', imagem_url: 'https://images.unsplash.com/photo-1608686207856-001b95cf60ca?auto=format&fit=crop&q=80&w=1200&h=200', link_destino: 'https://google.com', ativo: true, patrocinador: mockPatrocinadores[0] },
-  { id: 'b2', patrocinador_id: 's3', tipo: 'entre_player_noticias', imagem_url: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=1200&h=250', link_destino: 'https://google.com', ativo: true, patrocinador: mockPatrocinadores[2] }
+  { id: 'b2', patrocinador_id: 's3', tipo: 'entre_player_noticias', imagem_url: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=1200&h=250', link_destino: 'https://google.com', ativo: true, patrocinador: mockPatrocinadores[2] },
+  { id: 'b3', patrocinador_id: 's2', tipo: 'entre_noticias', imagem_url: 'https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&q=80&w=1200&h=200', link_destino: 'https://google.com', ativo: true, patrocinador: mockPatrocinadores[1] },
+  { id: 'b4', patrocinador_id: 's1', tipo: 'lateral_noticias', imagem_url: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=300&h=250', link_destino: 'https://google.com', ativo: true, patrocinador: mockPatrocinadores[0] }
+]
+
+const mockArticlesParceiros: ArticleParceiro[] = [
+  {
+    id: 'ap1',
+    titulo: 'Nova linha de ônibus intermunicipal ligando São João del-Rei e Tiradentes entra em operação',
+    jornal: 'Gazeta de São João del-Rei',
+    url: 'https://gazetadesaojoao.com.br',
+    foto_url: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&q=80&w=400',
+    publicado_em: new Date(Date.now() - 3600000 * 5).toISOString(),
+    resumo: 'A linha contará com novos veículos equipados com acessibilidade e ar condicionado. A tarifa social foi mantida.'
+  },
+  {
+    id: 'ap2',
+    titulo: 'Inscrições abertas para o Festival Gastronômico de Tiradentes de 2026',
+    jornal: 'G1 Campo das Vertentes',
+    url: 'https://g1.globo.com/mg/zona-da-mata',
+    foto_url: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&q=80&w=400',
+    publicado_em: new Date(Date.now() - 3600000 * 18).toISOString(),
+    resumo: 'Chefes de renome nacional e internacional confirmam presença na edição deste ano, que promete focar em sustentabilidade gastronômica.'
+  },
+  {
+    id: 'ap3',
+    titulo: 'UFSJ abre processo seletivo simplificado para contratação de professores substitutos',
+    jornal: 'Folha de São João',
+    url: 'https://google.com',
+    foto_url: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&q=80&w=400',
+    publicado_em: new Date(Date.now() - 3600000 * 36).toISOString(),
+    resumo: 'Vagas são destinadas a diversas áreas do conhecimento nas unidades de São João del-Rei e Ouro Branco.'
+  }
 ]
 
 const mockEventos: Evento[] = [
@@ -215,16 +257,16 @@ const mockEventos: Evento[] = [
   }
 ]
 
-let runtimeMessages: MensagemChat[] = [
+const runtimeMessages: MensagemChat[] = [
   { id: 'm1', apelido: 'Antônio', cidade: 'São João del-Rei', mensagem: 'Melhor rádio da região! Toca um flashback da banda Queen para nós.', destacado: false, criado_em: new Date(Date.now() - 600000).toISOString() },
   { id: 'm2', apelido: 'Maria Eduarda', cidade: 'Tiradentes', mensagem: 'Programa do Valdir é muito informativo! Ouvindo aqui do trabalho.', destacado: true, criado_em: new Date(Date.now() - 300000).toISOString() }
 ]
 
-let runtimePedidos: PedidoMusica[] = [
+const runtimePedidos: PedidoMusica[] = [
   { id: 'p_m1', nome_ouvinte: 'João Silva', cidade: 'São João del-Rei', musica: 'Hotel California', artista: 'Eagles', dedicatoria: 'Para minha esposa Maria, ouvindo a Ecológica!', lido: false, criado_em: new Date(Date.now() - 1200000).toISOString() }
 ]
 
-let mockHistoricoMusicas = [
+const mockHistoricoMusicas = [
   { id: 'h1', titulo: 'Take On Me', artista: 'A-ha', capa_url: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&q=80&w=150', tocado_em: new Date(Date.now() - 300000).toISOString() },
   { id: 'h2', titulo: 'Billie Jean', artista: 'Michael Jackson', capa_url: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&q=80&w=150', tocado_em: new Date(Date.now() - 600000).toISOString() },
   { id: 'h3', titulo: 'Hotel California', artista: 'Eagles', capa_url: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&q=80&w=150', tocado_em: new Date(Date.now() - 900000).toISOString() }
@@ -309,6 +351,15 @@ export const db = {
     return mockNoticias
   },
 
+  // Jornais parceiros
+  async getArticlesParceiros(): Promise<ArticleParceiro[]> {
+    if (supabase) {
+      const { data } = await supabase.from('noticias_parceiras').select('*').order('publicado_em', { ascending: false })
+      if (data) return data
+    }
+    return mockArticlesParceiros
+  },
+
   // Patrocinadores
   async getPatrocinadores(): Promise<Patrocinador[]> {
     if (supabase) {
@@ -339,7 +390,7 @@ export const db = {
       if (data) {
         return data.map(e => ({
           ...e,
-          fotos: e.fotos_evento?.map((f: any) => f.foto_url) || []
+          fotos: e.fotos_evento?.map((f: { foto_url: string }) => f.foto_url) || []
         }))
       }
     }
@@ -421,7 +472,7 @@ export const db = {
     if (supabase) {
       // Incrementar em metricas_banners_diarias
       const dataHoje = new Date().toISOString().split('T')[0]
-      const { data, error } = await supabase.rpc('incrementar_click_banner', { banner_id: bannerId, data_dia: dataHoje })
+      const { error } = await supabase.rpc('incrementar_click_banner', { banner_id: bannerId, data_dia: dataHoje })
       if (error) {
         // Fallback se rpc não estiver configurado
         await supabase.from('metricas_banners_diarias').upsert({

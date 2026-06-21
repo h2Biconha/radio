@@ -3,29 +3,20 @@
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { 
-  TrendingUp, 
   MessageSquare, 
   Heart, 
   Newspaper, 
   Calendar, 
-  Settings, 
-  FileText, 
-  X, 
   Plus, 
   Trash2, 
   Check, 
   VolumeX, 
-  Eye, 
   Download, 
   LogOut, 
-  Radio, 
   BarChart, 
-  Users, 
-  UserCheck, 
-  Megaphone,
-  Smartphone
+  Megaphone
 } from 'lucide-react'
-import { db, Noticia, GradeProgramacao, Banner, Patrocinador, PedidoMusica, MensagemChat, Locutor } from '@/lib/db'
+import { db, Noticia, GradeProgramacao, Banner, PedidoMusica, MensagemChat } from '@/lib/db'
 
 export default function AdminDashboard() {
   const router = useRouter()
@@ -36,9 +27,7 @@ export default function AdminDashboard() {
   const [pedidos, setPedidos] = useState<PedidoMusica[]>([])
   const [noticias, setNoticias] = useState<Noticia[]>([])
   const [banners, setBanners] = useState<Banner[]>([])
-  const [patrocinadores, setPatrocinadores] = useState<Patrocinador[]>([])
   const [grade, setGrade] = useState<GradeProgramacao[]>([])
-  const [locutores, setLocutores] = useState<Locutor[]>([])
 
   // CMS Form States (Notícias)
   const [newTitle, setNewTitle] = useState('')
@@ -66,9 +55,7 @@ export default function AdminDashboard() {
     db.getPedidos().then(setPedidos)
     db.getNoticias().then(setNoticias)
     db.getBanners().then(setBanners)
-    db.getPatrocinadores().then(setPatrocinadores)
     db.getGrade().then(setGrade)
-    db.getLocutores().then(setLocutores)
   }
 
   useEffect(() => {
@@ -433,7 +420,7 @@ export default function AdminDashboard() {
                           <span className="font-bold text-xs text-white">{msg.apelido}</span>
                           <span className="text-[9px] text-[#B3B3B3] bg-[#282828] py-0.5 px-2 rounded-full">{msg.cidade}</span>
                         </div>
-                        <p className="text-xs text-[#B3B3B3] leading-relaxed break-all">"{msg.mensagem}"</p>
+                        <p className="text-xs text-[#B3B3B3] leading-relaxed break-all">&quot;{msg.mensagem}&quot;</p>
                       </div>
 
                       <div className="flex items-center space-x-2 flex-shrink-0">
@@ -502,7 +489,7 @@ export default function AdminDashboard() {
                       </div>
 
                       <p className="text-xs text-[#B3B3B3] leading-relaxed italic">
-                        "{p.dedicatoria || 'Sem mensagem adicional'}"
+                        &quot;{p.dedicatoria || 'Sem mensagem adicional'}&quot;
                       </p>
 
                       <div className="flex items-center md:justify-end">

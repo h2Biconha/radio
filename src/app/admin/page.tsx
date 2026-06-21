@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ShieldCheck, Lock, Mail, AlertTriangle } from 'lucide-react'
 import { supabase } from '@/lib/db'
@@ -107,9 +108,9 @@ export default function AdminLogin() {
         </form>
 
         <div className="text-center pt-2">
-          <a href="/" className="text-xs text-[#B3B3B3] hover:text-white transition-colors">
+          <Link href="/" className="text-xs text-[#B3B3B3] hover:text-white transition-colors">
             ← Voltar para a Rádio ao Vivo
-          </a>
+          </Link>
         </div>
 
       </div>

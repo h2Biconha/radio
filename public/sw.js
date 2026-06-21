@@ -6,7 +6,20 @@ const ASSETS_TO_CACHE = [
   '/offline.html'
 ];
 
+// Helper to identify local environments
+const isLocalhost = typeof self !== 'undefined' && self.location && (
+  self.location.hostname === 'localhost' || 
+  self.location.hostname === '127.0.0.1' || 
+  self.location.hostname.startsWith('192.168.') ||
+  self.location.hostname.startsWith('10.') ||
+  self.location.hostname.startsWith('172.')
+);
+
 self.addEventListener('install', (event) => {
+  if (isLocalhost) {
+    self.skipWaiting();
+    return;
+  }
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       // Allow soft failures on some assets (like if icons are missing during initial build)
@@ -19,6 +32,16 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
+  if (isLocalhost) {
+    event.waitUntil(
+      caches.keys().then((cacheNames) => {
+        return Promise.all(cacheNames.map(cache => caches.delete(cache)));
+      }).then(() => {
+        return self.registration.unregister();
+      })
+    );
+    return;
+  }
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
@@ -34,6 +57,10 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  if (isLocalhost) {
+    // Let the browser fetch directly
+    return;
+  }
   const url = new URL(event.request.url);
 
   // NEVER cache the streaming audio and API calls
