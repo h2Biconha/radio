@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { 
   Play, 
   Pause, 
@@ -38,6 +38,14 @@ export default function Player() {
   const [showHistory, setShowHistory] = useState(false)
   const [useBackupStream, setUseBackupStream] = useState(false)
   
+  const [spotifyActive, setSpotifyActive] = useState(false)
+  const [spotifyTrack, setSpotifyTrack] = useState({
+    id: '',
+    title: '',
+    artist: '',
+    coverUrl: ''
+  })
+  
   const audioRef = useRef<HTMLAudioElement | null>(null)
   
   const [streamPrincipal, setStreamPrincipal] = useState('https://server06.srvsh.com.br:7440/;')
@@ -50,8 +58,64 @@ export default function Player() {
       const backup = cfg.streaming_reserva.endsWith(';') ? cfg.streaming_reserva : cfg.streaming_reserva + ';'
       setStreamPrincipal(main)
       setStreamReserva(backup)
+      
+      // Initial Spotify load
+      setSpotifyActive(!!cfg.spotify_is_active)
+      if (cfg.spotify_is_active) {
+        setSpotifyTrack({
+          id: cfg.spotify_track_id || '',
+          title: cfg.spotify_track_title || '',
+          artist: cfg.spotify_track_artist || '',
+          coverUrl: cfg.spotify_track_cover || 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&q=80&w=300'
+        })
+      }
     })
   }, [])
+
+  // Poll Spotify configuration from DB every 4 seconds to sync real-time metadata changes
+  useEffect(() => {
+    const checkSpotify = async () => {
+      try {
+        const cfg = await db.getConfig()
+        setSpotifyActive(!!cfg.spotify_is_active)
+        if (cfg.spotify_is_active && cfg.spotify_track_title) {
+          setSpotifyTrack({
+            id: cfg.spotify_track_id || '',
+            title: cfg.spotify_track_title,
+            artist: cfg.spotify_track_artist || '',
+            coverUrl: cfg.spotify_track_cover || 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&q=80&w=300'
+          })
+        }
+      } catch (err) {
+        console.error('Erro ao verificar Spotify config:', err)
+      }
+    }
+
+    const interval = setInterval(checkSpotify, 4000)
+    return () => clearInterval(interval)
+  }, [])
+
+  // Computed track properties to show Spotify info or native stream info
+  const displayTrack = useMemo(() => {
+    if (spotifyActive && spotifyTrack.title) {
+      return {
+        title: spotifyTrack.title,
+        artist: spotifyTrack.artist,
+        coverUrl: spotifyTrack.coverUrl,
+        isLive: true,
+        isSpotify: true,
+        spotifyId: spotifyTrack.id
+      }
+    }
+    return {
+      title: currentTrack.title,
+      artist: currentTrack.artist,
+      coverUrl: currentTrack.coverUrl,
+      isLive: currentTrack.isLive,
+      isSpotify: false,
+      spotifyId: ''
+    }
+  }, [spotifyActive, spotifyTrack, currentTrack])
 
   // Fetch Metadata & Last Played History
   useEffect(() => {
@@ -183,18 +247,40 @@ export default function Player() {
 
         {/* Left Side: Album Cover */}
         <div className="w-48 h-48 md:w-56 md:h-56 rounded-2xl overflow-hidden shadow-md bg-neutral-200 flex-shrink-0 relative group">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img 
-            src={currentTrack.coverUrl} 
-            alt="Capa do álbum" 
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />
-          {currentTrack.isLive && (
-            <div className="absolute inset-0 bg-black/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-              <span className="text-[10px] text-white font-bold bg-black/60 px-3 py-1 rounded-full uppercase tracking-wider">
-                Ao Vivo
-              </span>
-            </div>
+          {displayTrack.isSpotify && displayTrack.spotifyId ? (
+            <a 
+              href={`spotify:track:${displayTrack.spotifyId}`}
+              className="block w-full h-full cursor-pointer relative"
+              title="Clique para ouvir no aplicativo Spotify do seu PC"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img 
+                src={displayTrack.coverUrl} 
+                alt="Capa do álbum" 
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                <span className="text-[10px] text-white font-bold bg-emerald-600 px-3 py-1 rounded-full uppercase tracking-wider">
+                  Abrir no Spotify
+                </span>
+              </div>
+            </a>
+          ) : (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img 
+                src={displayTrack.coverUrl} 
+                alt="Capa do álbum" 
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              {displayTrack.isLive && (
+                <div className="absolute inset-0 bg-black/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                  <span className="text-[10px] text-white font-bold bg-black/60 px-3 py-1 rounded-full uppercase tracking-wider">
+                    Ao Vivo
+                  </span>
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -203,25 +289,37 @@ export default function Player() {
           <div className="space-y-2">
             {/* Live Indicator */}
             <div className="flex items-center justify-center md:justify-start space-x-2">
-              <span className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse"></span>
-              <span className="text-[11px] font-extrabold text-red-500 uppercase tracking-widest">
-                AO VIVO
+              <span className={`w-2.5 h-2.5 rounded-full animate-pulse ${displayTrack.isSpotify ? 'bg-emerald-500' : 'bg-red-500'}`}></span>
+              <span className={`text-[11px] font-extrabold uppercase tracking-widest ${displayTrack.isSpotify ? 'text-emerald-600' : 'text-red-500'}`}>
+                {displayTrack.isSpotify ? 'TOCANDO NO SPOTIFY' : 'AO VIVO'}
               </span>
-              {useBackupStream && (
+              {useBackupStream && !displayTrack.isSpotify && (
                 <span className="text-[9px] bg-amber-500/10 text-amber-700 px-2 py-0.5 rounded font-bold border border-amber-500/10">
                   Backup Stream
                 </span>
               )}
             </div>
 
-            {/* Song Title (Bold serif/sans style) */}
-            <h2 className="text-2xl md:text-3xl lg:text-4xl font-black text-[#1C2421] leading-tight line-clamp-2">
-              {currentTrack.title}
-            </h2>
+            {/* Song Title */}
+            {displayTrack.isSpotify && displayTrack.spotifyId ? (
+              <a 
+                href={`spotify:track:${displayTrack.spotifyId}`}
+                className="block hover:text-emerald-600 transition-colors cursor-pointer group"
+                title="Clique para ouvir no aplicativo Spotify do seu PC"
+              >
+                <h2 className="text-2xl md:text-3xl lg:text-4xl font-black text-[#1C2421] leading-tight line-clamp-2 group-hover:underline">
+                  {displayTrack.title}
+                </h2>
+              </a>
+            ) : (
+              <h2 className="text-2xl md:text-3xl lg:text-4xl font-black text-[#1C2421] leading-tight line-clamp-2">
+                {displayTrack.title}
+              </h2>
+            )}
 
             {/* Artist Name */}
             <p className="text-base font-medium text-[#66706B]">
-              {currentTrack.artist}
+              {displayTrack.artist}
             </p>
           </div>
 

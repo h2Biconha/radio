@@ -16,13 +16,14 @@ import {
   LogOut, 
   BarChart, 
   Megaphone,
-  Users
+  Users,
+  Radio
 } from 'lucide-react'
 import { db, Noticia, GradeProgramacao, Banner, PedidoMusica, MensagemChat, Locutor, Programa } from '@/lib/db'
 
 export default function AdminDashboard() {
   const router = useRouter()
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'chat' | 'pedidos' | 'banners' | 'noticias' | 'grade' | 'locutores'>('chat')
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'chat' | 'pedidos' | 'banners' | 'noticias' | 'grade' | 'locutores' | 'spotify'>('chat')
   const [role, setRole] = useState<'admin' | 'locutor' | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   
@@ -86,6 +87,247 @@ export default function AdminDashboard() {
   useEffect(() => {
     loadData()
   }, [])
+
+  // Edit Programa States
+  const [editingProgId, setEditingProgId] = useState<string | null>(null)
+  const [editProgNome, setEditProgNome] = useState('')
+  const [editProgDesc, setEditProgDesc] = useState('')
+  const [editProgFoto, setEditProgFoto] = useState('')
+  const [editProgLocutorId, setEditProgLocutorId] = useState('')
+
+  const handleStartEditPrograma = (p: Programa) => {
+    setEditingProgId(p.id)
+    setEditProgNome(p.nome)
+    setEditProgDesc(p.descricao)
+    setEditProgFoto(p.foto_url)
+    setEditProgLocutorId(p.locutor_id)
+  }
+
+  const handleSaveEditPrograma = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editingProgId || !editProgNome || !editProgDesc || !editProgLocutorId) return
+    const editado: Programa = {
+      id: editingProgId,
+      nome: editProgNome,
+      descricao: editProgDesc,
+      foto_url: editProgFoto || 'https://images.unsplash.com/photo-1585699324551-f6c309eed262?auto=format&fit=crop&q=80&w=500',
+      locutor_id: editProgLocutorId
+    }
+    await db.savePrograma(editado)
+    const loc = locutores.find(l => l.id === editProgLocutorId)
+    setProgramas(prev => prev.map(p => p.id === editingProgId ? { ...editado, locutor: loc } : p))
+    
+    // Also reload the grade schedule since program metadata might have changed
+    const gradeList = await db.getGrade()
+    setGrade(gradeList)
+    
+    setEditingProgId(null)
+    alert('Programa atualizado com sucesso!')
+  }
+
+  // Local File Upload Utility
+  const [uploadingField, setUploadingField] = useState<string | null>(null)
+
+  const handleLocalFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, setUrlState: (url: string) => void, fieldId: string) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    
+    setUploadingField(fieldId)
+    const formData = new FormData()
+    formData.append('file', file)
+    
+    try {
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData
+      })
+      if (!res.ok) throw new Error('Falha no upload')
+      const data = await res.json()
+      if (data.url) {
+        setUrlState(data.url)
+      }
+    } catch (err) {
+      console.error('Erro de upload:', err)
+      alert('Erro ao enviar imagem. Verifique se o servidor local está rodando.')
+    } finally {
+      setUploadingField(null)
+    }
+  }
+
+  // Spotify Settings and Polling
+  const [spotifyActive, setSpotifyActive] = useState(false)
+  const [spotifyAccessToken, setSpotifyAccessToken] = useState<string | null>(null)
+  const [spotifyUser, setSpotifyUser] = useState<string | null>(null)
+  const [spotifyNowPlaying, setSpotifyNowPlaying] = useState<{title: string, artist: string, cover: string} | null>(null)
+  const [spotifyClientId, setSpotifyClientId] = useState('d3b8418042ee4ad396a84f3316104ca2') // Default Client ID for implicit flow
+  const [spotifyStatusMsg, setSpotifyStatusMsg] = useState('')
+  const [manualSpotifyUrl, setManualSpotifyUrl] = useState('')
+  const [manualLoading, setManualLoading] = useState(false)
+
+  // Load initial Spotify status from DB configuration
+  useEffect(() => {
+    db.getConfig().then(cfg => {
+      setSpotifyActive(!!cfg.spotify_is_active)
+      if (cfg.spotify_is_active && cfg.spotify_track_title) {
+        setSpotifyNowPlaying({
+          title: cfg.spotify_track_title,
+          artist: cfg.spotify_track_artist || '',
+          cover: cfg.spotify_track_cover || ''
+        })
+      }
+    })
+  }, [])
+
+  // Extract access token from URL hash on mount
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const timer = setTimeout(() => {
+      const hash = window.location.hash
+      if (hash && hash.includes('access_token=')) {
+        const params = new URLSearchParams(hash.substring(1))
+        const token = params.get('access_token')
+        if (token) {
+          setSpotifyAccessToken(token)
+          sessionStorage.setItem('spotify_broadcaster_token', token)
+          setSpotifyStatusMsg('Autenticado com sucesso no Spotify!')
+          
+          fetch('https://api.spotify.com/v1/me', {
+            headers: { Authorization: `Bearer ${token}` }
+          })
+          .then(res => res.json())
+          .then(u => setSpotifyUser(u.display_name || u.id))
+          .catch(err => console.error(err))
+        }
+        window.history.replaceState(null, '', window.location.pathname)
+      } else {
+        const storedToken = sessionStorage.getItem('spotify_broadcaster_token')
+        if (storedToken) {
+          setSpotifyAccessToken(storedToken)
+          fetch('https://api.spotify.com/v1/me', {
+            headers: { Authorization: `Bearer ${storedToken}` }
+          })
+          .then(res => res.json())
+          .then(u => setSpotifyUser(u.display_name || u.id))
+          .catch(() => {
+            sessionStorage.removeItem('spotify_broadcaster_token')
+            setSpotifyAccessToken(null)
+          })
+        }
+      }
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [])
+
+  // Poll active track from Spotify Web API if OAuth is authenticated and Spotify is active
+  useEffect(() => {
+    if (!spotifyAccessToken || !spotifyActive) return
+
+    const pollSpotify = async () => {
+      try {
+        const res = await fetch('https://api.spotify.com/v1/me/player/currently-playing', {
+          headers: { Authorization: `Bearer ${spotifyAccessToken}` }
+        })
+        if (res.status === 204) {
+          return
+        }
+        if (res.status === 401) {
+          setSpotifyAccessToken(null)
+          sessionStorage.removeItem('spotify_broadcaster_token')
+          return
+        }
+        const data = await res.json()
+        if (data && data.item) {
+          const track = data.item
+          const trackId = track.id
+          const title = track.name
+          const artist = track.artists.map((a: { name: string }) => a.name).join(', ')
+          const cover = track.album.images?.[0]?.url || ''
+          
+          setSpotifyNowPlaying({ title, artist, cover })
+
+          const cfg = await db.getConfig()
+          if (cfg.spotify_track_id !== trackId || !cfg.spotify_is_active) {
+            await db.saveConfig({
+              ...cfg,
+              spotify_is_active: true,
+              spotify_track_id: trackId,
+              spotify_track_title: title,
+              spotify_track_artist: artist,
+              spotify_track_cover: cover
+            })
+          }
+        }
+      } catch (err) {
+        console.error('Erro ao buscar player Spotify:', err)
+      }
+    }
+
+    pollSpotify()
+    const timer = setInterval(pollSpotify, 5000)
+    return () => clearInterval(timer)
+  }, [spotifyAccessToken, spotifyActive])
+
+  // Toggle Spotify Mode
+  const handleToggleSpotifyMode = async (active: boolean) => {
+    setSpotifyActive(active)
+    const cfg = await db.getConfig()
+    await db.saveConfig({
+      ...cfg,
+      spotify_is_active: active
+    })
+  }
+
+  // Handle manual Spotify URL paste and metadata fetch
+  const handleManualSpotifySync = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!manualSpotifyUrl) return
+    setManualLoading(true)
+    
+    try {
+      const cleanUrl = manualSpotifyUrl.trim()
+      if (cleanUrl.includes('spotify.com/track/')) {
+        const parts = cleanUrl.split('spotify.com/track/')
+        const id = parts[1].split('?')[0]
+        
+        const res = await fetch(`/api/spotify-metadata?url=${encodeURIComponent(cleanUrl)}`)
+        if (!res.ok) throw new Error('Falha ao obter metadados')
+        const data = await res.json()
+        
+        const cfg = await db.getConfig()
+        await db.saveConfig({
+          ...cfg,
+          spotify_is_active: true,
+          spotify_track_id: id,
+          spotify_track_title: data.title,
+          spotify_track_artist: data.artist,
+          spotify_track_cover: data.coverUrl
+        })
+        
+        setSpotifyNowPlaying({
+          title: data.title,
+          artist: data.artist,
+          cover: data.coverUrl
+        })
+        alert('Música do Spotify sincronizada manualmente com sucesso!')
+      } else {
+        alert('Por favor, insira um link de música do Spotify válido (ex: https://open.spotify.com/track/...)')
+      }
+    } catch (err) {
+      console.error(err)
+      alert('Erro ao buscar metadados do link do Spotify.')
+    } finally {
+      setManualLoading(false)
+    }
+  }
+
+  // Redirect to Spotify Auth for Implicit Flow
+  const handleSpotifyConnect = () => {
+    if (typeof window === 'undefined') return
+    const redirectUri = encodeURIComponent(window.location.origin + '/admin/dashboard')
+    const scopes = encodeURIComponent('user-read-currently-playing user-read-playback-state')
+    const authUrl = `https://accounts.spotify.com/authorize?client_id=${spotifyClientId}&response_type=token&redirect_uri=${redirectUri}&scope=${scopes}`
+    window.location.href = authUrl
+  }
 
   const handleLogout = () => {
     localStorage.removeItem('ecologica_admin_token')
@@ -278,12 +520,12 @@ export default function AdminDashboard() {
   // Save Settings
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault()
+    const currentCfg = await db.getConfig()
     const cfg = {
+      ...currentCfg,
       streaming_principal: streamingPrincipal,
       streaming_reserva: streamingReserva,
       whatsapp_numero: whatsappNum,
-      whatsapp_mensagem_padrao: 'Olá! Estou ouvindo a Ecológica FM de São João del-Rei e gostaria de mandar um recado!',
-      ga_id: 'G-XXXXXX'
     }
     await db.saveConfig(cfg)
     setConfigSuccess(true)
@@ -349,6 +591,16 @@ export default function AdminDashboard() {
             >
               <Heart className="w-4 h-4" />
               <span>Pedidos de Música</span>
+            </button>
+
+            <button 
+              onClick={() => setActiveTab('spotify')}
+              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                activeTab === 'spotify' ? 'bg-[#1E1E1E] text-[#1DB954]' : 'text-[#B3B3B3] hover:text-white hover:bg-[#151515]'
+              }`}
+            >
+              <Radio className="w-4 h-4" />
+              <span>Spotify da Rádio</span>
             </button>
 
             {role === 'admin' && (
@@ -907,8 +1159,20 @@ export default function AdminDashboard() {
                       onChange={(e) => setNewImage(e.target.value)}
                       className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
                     />
-                    <div className="mt-2 text-[10px] text-gray-500">
-                      Cole um link HTTP de imagem pública (ex: Unsplash).
+                    <div className="mt-2 flex items-center space-x-3">
+                      <input 
+                        type="file" 
+                        accept="image/*"
+                        onChange={(e) => handleLocalFileUpload(e, setNewImage, 'newImage')}
+                        className="hidden" 
+                        id="file-upload-news"
+                      />
+                      <label 
+                        htmlFor="file-upload-news" 
+                        className="bg-[#282828] hover:bg-neutral-800 text-white text-[10px] font-bold py-1.5 px-3 rounded-full cursor-pointer transition-colors"
+                      >
+                        {uploadingField === 'newImage' ? 'Enviando...' : 'Carregar Imagem do PC'}
+                      </label>
                     </div>
                   </div>
                 </div>
@@ -995,6 +1259,21 @@ export default function AdminDashboard() {
                       onChange={(e) => setNewLocutorFoto(e.target.value)}
                       className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
                     />
+                    <div className="mt-2 flex items-center space-x-3">
+                      <input 
+                        type="file" 
+                        accept="image/*"
+                        onChange={(e) => handleLocalFileUpload(e, setNewLocutorFoto, 'newLocutorFoto')}
+                        className="hidden" 
+                        id="file-upload-locutor"
+                      />
+                      <label 
+                        htmlFor="file-upload-locutor" 
+                        className="bg-[#282828] hover:bg-neutral-800 text-white text-[10px] font-bold py-1.5 px-3 rounded-full cursor-pointer transition-colors"
+                      >
+                        {uploadingField === 'newLocutorFoto' ? 'Enviando...' : 'Carregar Foto do PC'}
+                      </label>
+                    </div>
                   </div>
                 </div>
 
@@ -1098,68 +1377,171 @@ export default function AdminDashboard() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               
-              {/* Criar Programa Form */}
+              {/* Criar / Editar Programa Form */}
               <div className="bg-[#1E1E1E] border border-white/5 p-5 rounded-2xl shadow-md space-y-4">
-                <h3 className="font-bold text-sm text-white">1. Cadastrar Novo Programa (Show)</h3>
-                <form onSubmit={handleCriarPrograma} className="space-y-4">
-                  <div>
-                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Nome do Programa</label>
-                    <input 
-                      type="text" 
-                      required
-                      placeholder="Ex: Paradão Sertanejo"
-                      value={newProgNome} 
-                      onChange={(e) => setNewProgNome(e.target.value)}
-                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
-                    />
-                  </div>
+                {editingProgId ? (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-bold text-sm text-[#1DB954]">Editar Programa (Show)</h3>
+                      <button 
+                        onClick={() => setEditingProgId(null)}
+                        className="text-[10px] text-gray-400 hover:text-white uppercase font-bold cursor-pointer"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                    <form onSubmit={handleSaveEditPrograma} className="space-y-4">
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Nome do Programa</label>
+                        <input 
+                          type="text" 
+                          required
+                          value={editProgNome} 
+                          onChange={(e) => setEditProgNome(e.target.value)}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                        />
+                      </div>
 
-                  <div>
-                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Locutor Responsável</label>
-                    <select
-                      required
-                      value={newProgLocutorId}
-                      onChange={(e) => setNewProgLocutorId(e.target.value)}
-                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954] text-white"
-                    >
-                      <option value="">Selecione o locutor...</option>
-                      {locutores.map(l => (
-                        <option key={l.id} value={l.id}>{l.nome}</option>
-                      ))}
-                    </select>
-                  </div>
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Locutor Responsável</label>
+                        <select
+                          required
+                          value={editProgLocutorId}
+                          onChange={(e) => setEditProgLocutorId(e.target.value)}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954] text-white"
+                        >
+                          <option value="">Selecione o locutor...</option>
+                          {locutores.map(l => (
+                            <option key={l.id} value={l.id}>{l.nome}</option>
+                          ))}
+                        </select>
+                      </div>
 
-                  <div>
-                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Descrição</label>
-                    <input 
-                      type="text" 
-                      required
-                      placeholder="Ex: As melhores modas de viola e pedidos do ouvinte..."
-                      value={newProgDesc} 
-                      onChange={(e) => setNewProgDesc(e.target.value)}
-                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
-                    />
-                  </div>
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Descrição</label>
+                        <input 
+                          type="text" 
+                          required
+                          value={editProgDesc} 
+                          onChange={(e) => setEditProgDesc(e.target.value)}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                        />
+                      </div>
 
-                  <div>
-                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">URL da Imagem de Capa</label>
-                    <input 
-                      type="text" 
-                      placeholder="URL da imagem (ex: Unsplash)"
-                      value={newProgFoto} 
-                      onChange={(e) => setNewProgFoto(e.target.value)}
-                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
-                    />
-                  </div>
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Foto de Capa (URL)</label>
+                        <input 
+                          type="text" 
+                          value={editProgFoto} 
+                          onChange={(e) => setEditProgFoto(e.target.value)}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                        />
+                        {/* File Upload Selector for Edit Prog */}
+                        <div className="mt-2 flex items-center space-x-3">
+                          <input 
+                            type="file" 
+                            accept="image/*"
+                            onChange={(e) => handleLocalFileUpload(e, setEditProgFoto, 'editProgFoto')}
+                            className="hidden" 
+                            id="file-upload-edit-prog"
+                          />
+                          <label 
+                            htmlFor="file-upload-edit-prog" 
+                            className="bg-[#282828] hover:bg-neutral-800 text-white text-[10px] font-bold py-1.5 px-3 rounded-full cursor-pointer transition-colors"
+                          >
+                            {uploadingField === 'editProgFoto' ? 'Enviando...' : 'Carregar Imagem do PC'}
+                          </label>
+                        </div>
+                      </div>
 
-                  <button 
-                    type="submit" 
-                    className="bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2 px-5 rounded-full transition-colors cursor-pointer flex items-center space-x-1.5"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Cadastrar Programa</span>
-                  </button>
-                </form>
+                      <button 
+                        type="submit" 
+                        className="bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2 px-5 rounded-full transition-colors cursor-pointer"
+                      >
+                        Salvar Alterações
+                      </button>
+                    </form>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="font-bold text-sm text-white">1. Cadastrar Novo Programa (Show)</h3>
+                    <form onSubmit={handleCriarPrograma} className="space-y-4">
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Nome do Programa</label>
+                        <input 
+                          type="text" 
+                          required
+                          placeholder="Ex: Paradão Sertanejo"
+                          value={newProgNome} 
+                          onChange={(e) => setNewProgNome(e.target.value)}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Locutor Responsável</label>
+                        <select
+                          required
+                          value={newProgLocutorId}
+                          onChange={(e) => setNewProgLocutorId(e.target.value)}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954] text-white"
+                        >
+                          <option value="">Selecione o locutor...</option>
+                          {locutores.map(l => (
+                            <option key={l.id} value={l.id}>{l.nome}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Descrição</label>
+                        <input 
+                          type="text" 
+                          required
+                          placeholder="Ex: As melhores modas de viola e pedidos do ouvinte..."
+                          value={newProgDesc} 
+                          onChange={(e) => setNewProgDesc(e.target.value)}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">URL da Imagem de Capa</label>
+                        <input 
+                          type="text" 
+                          placeholder="URL da imagem (ex: Unsplash)"
+                          value={newProgFoto} 
+                          onChange={(e) => setNewProgFoto(e.target.value)}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                        />
+                        {/* File Upload Selector for Create Prog */}
+                        <div className="mt-2 flex items-center space-x-3">
+                          <input 
+                            type="file" 
+                            accept="image/*"
+                            onChange={(e) => handleLocalFileUpload(e, setNewProgFoto, 'newProgFoto')}
+                            className="hidden" 
+                            id="file-upload-prog"
+                          />
+                          <label 
+                            htmlFor="file-upload-prog" 
+                            className="bg-[#282828] hover:bg-neutral-800 text-white text-[10px] font-bold py-1.5 px-3 rounded-full cursor-pointer transition-colors"
+                          >
+                            {uploadingField === 'newProgFoto' ? 'Enviando...' : 'Carregar Imagem do PC'}
+                          </label>
+                        </div>
+                      </div>
+
+                      <button 
+                        type="submit" 
+                        className="bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2 px-5 rounded-full transition-colors cursor-pointer flex items-center space-x-1.5"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Cadastrar Programa</span>
+                      </button>
+                    </form>
+                  </>
+                )}
 
                 {/* List of current programs */}
                 <div className="border-t border-white/5 pt-4 mt-4 space-y-3">
@@ -1174,14 +1556,24 @@ export default function AdminDashboard() {
                             <p className="font-semibold text-[#B3B3B3] truncate">{p.nome}</p>
                             <p className="text-[10px] text-gray-500 truncate">Locutor: {p.locutor?.nome || 'Não definido'}</p>
                           </div>
-                          <button 
-                            type="button"
-                            onClick={() => handleExcluirPrograma(p.id)}
-                            className="p-1 bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white rounded cursor-pointer transition-colors"
-                            title="Excluir Programa"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
+                          <div className="flex items-center space-x-2 flex-shrink-0">
+                            <button 
+                              type="button"
+                              onClick={() => handleStartEditPrograma(p)}
+                              className="p-1 bg-[#282828] hover:bg-neutral-700 text-[#B3B3B3] hover:text-white rounded cursor-pointer transition-colors"
+                              title="Editar Programa"
+                            >
+                              <span className="text-[10px] px-1 font-bold">✏️</span>
+                            </button>
+                            <button 
+                              type="button"
+                              onClick={() => handleExcluirPrograma(p.id)}
+                              className="p-1 bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white rounded cursor-pointer transition-colors"
+                              title="Excluir Programa"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
                         </div>
                       ))
                     )}
@@ -1300,6 +1692,143 @@ export default function AdminDashboard() {
                 ))}
               </div>
             </div>
+          </div>
+        )}
+
+        {/* TAB 8: SPOTIFY DA RÁDIO */}
+        {activeTab === 'spotify' && (
+          <div className="space-y-6 print:hidden">
+            <div>
+              <h2 className="text-xl font-extrabold text-white flex items-center space-x-2">
+                <Radio className="w-6 h-6 text-[#1DB954]" />
+                <span>Spotify da Rádio</span>
+              </h2>
+              <p className="text-xs text-[#B3B3B3]">Sincronize as faixas tocando no Spotify da rádio com a capa do álbum e metadados exibidos no portal.</p>
+            </div>
+
+            {/* Toggle Status */}
+            <div className="bg-[#1E1E1E] border border-white/5 p-6 rounded-2xl shadow-md flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="space-y-1 text-center md:text-left">
+                <h3 className="font-bold text-sm text-white">Status da Transmissão Spotify</h3>
+                <p className="text-xs text-[#B3B3B3]">
+                  {spotifyActive 
+                    ? 'O Player do site está mostrando os metadados do Spotify ativamente.' 
+                    : 'O Player do site está lendo o fluxo de transmissão de rádio padrão.'
+                  }
+                </p>
+              </div>
+              <div className="flex items-center space-x-3">
+                <button
+                  onClick={() => handleToggleSpotifyMode(!spotifyActive)}
+                  className={`text-xs font-bold py-2 px-6 rounded-full cursor-pointer transition-all ${
+                    spotifyActive 
+                      ? 'bg-[#1DB954] hover:bg-[#1ed760] text-black shadow-lg shadow-[#1db954]/20' 
+                      : 'bg-[#282828] hover:bg-neutral-800 text-white border border-white/10'
+                  }`}
+                >
+                  {spotifyActive ? 'Modo Spotify Ativo' : 'Ativar Modo Spotify'}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Option A: Automatic Integration */}
+              <div className="bg-[#1E1E1E] border border-white/5 p-5 rounded-2xl shadow-md space-y-4 flex flex-col justify-between">
+                <div className="space-y-3">
+                  <span className="text-[9px] font-extrabold text-[#1DB954] bg-[#1DB954]/10 px-2.5 py-1 rounded-full uppercase tracking-wider">Automático (Spotify Connect)</span>
+                  <h3 className="font-bold text-sm text-white">Sincronização em Tempo Real</h3>
+                  <p className="text-xs text-[#B3B3B3]">
+                    Conecte a conta do Spotify da rádio. O painel identificará a música tocando no aplicativo do Spotify e atualizará o site automaticamente a cada 5 segundos.
+                  </p>
+                  
+                  {spotifyStatusMsg && (
+                    <p className="text-xs text-[#1DB954] font-semibold">{spotifyStatusMsg}</p>
+                  )}
+                  {spotifyUser && (
+                    <div className="bg-[#121212] p-3 rounded-lg border border-white/5 space-y-1">
+                      <span className="text-[9px] text-[#B3B3B3] uppercase font-bold block">Conta Conectada</span>
+                      <span className="text-xs text-white font-bold block">👤 {spotifyUser}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-4 pt-4 border-t border-white/5">
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1.5">Spotify Client ID (Implicit Flow)</label>
+                    <input 
+                      type="text"
+                      placeholder="Cole seu Spotify Client ID"
+                      value={spotifyClientId}
+                      onChange={(e) => setSpotifyClientId(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                    <span className="text-[9px] text-gray-500 mt-1 block">Necessário cadastrar a URI de redirecionamento `http://localhost:3000/admin/dashboard` nas configurações do app no Spotify Developer Portal.</span>
+                  </div>
+
+                  <button
+                    onClick={handleSpotifyConnect}
+                    className="w-full bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2.5 rounded-full transition-colors flex items-center justify-center space-x-1.5 cursor-pointer shadow-md"
+                  >
+                    <span>Conectar Spotify da Rádio</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Option B: Manual Track Input */}
+              <div className="bg-[#1E1E1E] border border-white/5 p-5 rounded-2xl shadow-md space-y-4">
+                <span className="text-[9px] font-extrabold text-blue-400 bg-blue-400/10 px-2.5 py-1 rounded-full uppercase tracking-wider">Manual</span>
+                <h3 className="font-bold text-sm text-white">Definir Faixa Manualmente</h3>
+                <p className="text-xs text-[#B3B3B3]">
+                  Cole o link de uma música do Spotify para forçar o player da home a exibir a capa do álbum, o artista e o link para abrir no aplicativo desktop.
+                </p>
+
+                <form onSubmit={handleManualSpotifySync} className="space-y-4">
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Link da Música no Spotify</label>
+                    <input 
+                      type="text"
+                      required
+                      placeholder="Ex: https://open.spotify.com/track/4PTG3Z6ehGkBF3zI7YSpqs"
+                      value={manualSpotifyUrl}
+                      onChange={(e) => setManualSpotifyUrl(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2.5 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={manualLoading}
+                    className="w-full bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2.5 rounded-full transition-colors flex items-center justify-center space-x-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <span>{manualLoading ? 'Buscando...' : 'Sincronizar Música'}</span>
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            {/* Currently Playing Card */}
+            {spotifyNowPlaying && spotifyActive && (
+              <div className="bg-[#1E1E1E] border border-[#1DB954]/20 p-5 rounded-2xl shadow-md max-w-md mx-auto space-y-4">
+                <span className="text-[9px] text-[#1DB954] font-extrabold uppercase tracking-widest block text-center">No Ar pelo Spotify</span>
+                <div className="flex items-center space-x-4">
+                  {spotifyNowPlaying.cover ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img 
+                      src={spotifyNowPlaying.cover} 
+                      alt="Capa do álbum" 
+                      className="w-20 h-20 rounded-lg object-cover shadow" 
+                    />
+                  ) : (
+                    <div className="w-20 h-20 bg-neutral-800 rounded-lg flex items-center justify-center">🎵</div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <h4 className="font-extrabold text-sm text-white truncate">{spotifyNowPlaying.title}</h4>
+                    <p className="text-xs text-neutral-400 truncate">{spotifyNowPlaying.artist}</p>
+                    <span className="text-[10px] text-[#1DB954] bg-[#1DB954]/10 py-0.5 px-2 rounded font-bold mt-2 inline-block">Sincronizado</span>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

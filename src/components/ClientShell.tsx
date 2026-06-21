@@ -138,9 +138,12 @@ export default function ClientShell({ children }: ClientShellProps) {
         <div className="mx-auto max-w-7xl px-4 md:px-8 h-20 flex items-center justify-between">
           {/* Logo Section */}
           <Link href="/" className="flex items-center space-x-3 group">
-            <div className="w-10 h-10 rounded-full bg-[#009E49] flex items-center justify-center font-bold text-white shadow-md shadow-[#009E49]/20 group-hover:scale-105 transition-all">
-              🍃
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img 
+              src="/logo-radio.png" 
+              alt="Logo Rádio Ecológica FM" 
+              className="w-12 h-12 object-contain group-hover:scale-105 transition-all rounded-md"
+            />
             <div className="flex flex-col">
               <span className="font-extrabold text-base tracking-wider text-[#1C2421] group-hover:text-[#009E49] transition-colors leading-tight">
                 Rádio Ecológica

@@ -752,5 +752,10 @@ const mockConfig = {
   streaming_reserva: 'https://server06.srvsh.com.br:7440/stream', // contingency backup stream
   whatsapp_numero: '5532999999999',
   whatsapp_mensagem_padrao: 'Olá! Estou ouvindo a Ecológica FM de São João del-Rei e gostaria de mandar um recado!',
-  ga_id: 'G-XXXXXX'
+  ga_id: 'G-XXXXXX',
+  spotify_is_active: false,
+  spotify_track_id: '',
+  spotify_track_title: '',
+  spotify_track_artist: '',
+  spotify_track_cover: ''
 }
