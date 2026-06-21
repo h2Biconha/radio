@@ -2726,7 +2726,12 @@ export default function AdminDashboard() {
                       onChange={(e) => setSpotifyClientId(e.target.value)}
                       className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
                     />
-                    <span className="text-[9px] text-gray-500 mt-1 block">Necessário cadastrar a URI de redirecionamento `http://localhost:3000/admin/dashboard` nas configurações do app no Spotify Developer Portal.</span>
+                    <span className="text-[9px] text-gray-500 mt-1 block">
+                      Necessário cadastrar esta URI de redirecionamento no Spotify Developer Portal:{' '}
+                      <code className="bg-[#121212] border border-white/10 px-1 py-0.5 rounded text-[#1DB954] font-mono text-[9px] select-all cursor-pointer">
+                        {typeof window !== 'undefined' ? window.location.origin + '/admin/dashboard' : 'http://localhost:3000/admin/dashboard'}
+                      </code>
+                    </span>
                   </div>
 
                   <button
