@@ -19,7 +19,7 @@ import {
   Users,
   Radio
 } from 'lucide-react'
-import { db, Noticia, GradeProgramacao, Banner, PedidoMusica, MensagemChat, Locutor, Programa } from '@/lib/db'
+import { db, Noticia, GradeProgramacao, Banner, PedidoMusica, MensagemChat, Locutor, Programa, Patrocinador } from '@/lib/db'
 
 export default function AdminDashboard() {
   const router = useRouter()
@@ -48,6 +48,47 @@ export default function AdminDashboard() {
   const [whatsappNum, setWhatsappNum] = useState('5532999999999')
   const [configSuccess, setConfigSuccess] = useState(false)
 
+  const [patrocinadores, setPatrocinadores] = useState<Patrocinador[]>([])
+
+  // Global settings state
+  const [siteSlogan, setSiteSlogan] = useState('FM 98.7')
+  const [siteSloganCompleto, setSiteSloganCompleto] = useState('')
+  const [siteTelefone, setSiteTelefone] = useState('')
+  const [siteEmail, setSiteEmail] = useState('')
+  const [siteEndereco, setSiteEndereco] = useState('')
+  const [siteInstagram, setSiteInstagram] = useState('')
+  const [siteFacebook, setSiteFacebook] = useState('')
+  const [siteYoutube, setSiteYoutube] = useState('')
+
+  // Patrocinadores Form State
+  const [newSponsorNome, setNewSponsorNome] = useState('')
+  const [newSponsorLogo, setNewSponsorLogo] = useState('')
+  const [newSponsorDesc, setNewSponsorDesc] = useState('')
+  const [newSponsorLink, setNewSponsorLink] = useState('')
+  const [newSponsorAtivo, setNewSponsorAtivo] = useState(true)
+
+  // Banners Form State
+  const [newBannerSponsorId, setNewBannerSponsorId] = useState('')
+  const [newBannerTipo, setNewBannerTipo] = useState<Banner['tipo']>('topo_cabecalho')
+  const [newBannerMediaUrl, setNewBannerMediaUrl] = useState('')
+  const [newBannerLink, setNewBannerLink] = useState('')
+  const [newBannerAtivo, setNewBannerAtivo] = useState(true)
+
+  // Edit Banner State
+  const [editingBannerId, setEditingBannerId] = useState<string | null>(null)
+  const [editBannerSponsorId, setEditBannerSponsorId] = useState('')
+  const [editBannerTipo, setEditBannerTipo] = useState<Banner['tipo']>('topo_cabecalho')
+  const [editBannerMediaUrl, setEditBannerMediaUrl] = useState('')
+  const [editBannerLink, setEditBannerLink] = useState('')
+  const [editBannerAtivo, setEditBannerAtivo] = useState(true)
+
+  // Edit Grade State
+  const [editingGradeId, setEditingGradeId] = useState<string | null>(null)
+  const [editGradeProgId, setEditGradeProgId] = useState('')
+  const [editGradeDia, setEditGradeDia] = useState(1)
+  const [editGradeInicio, setEditGradeInicio] = useState('10:00')
+  const [editGradeFim, setEditGradeFim] = useState('12:00')
+
   // Auth Guard
   useEffect(() => {
     const token = localStorage.getItem('ecologica_admin_token')
@@ -74,6 +115,7 @@ export default function AdminDashboard() {
     db.getPedidos().then(setPedidos)
     db.getNoticias().then(setNoticias)
     db.getBanners().then(setBanners)
+    db.getPatrocinadores().then(setPatrocinadores)
     db.getGrade().then(setGrade)
     db.getLocutores().then(setLocutores)
     db.getProgramas().then(setProgramas)
@@ -81,6 +123,14 @@ export default function AdminDashboard() {
       setStreamingPrincipal(cfg.streaming_principal)
       setStreamingReserva(cfg.streaming_reserva)
       setWhatsappNum(cfg.whatsapp_numero)
+      setSiteSlogan(cfg.site_slogan || 'FM 98.7')
+      setSiteSloganCompleto(cfg.site_slogan_completo || '')
+      setSiteTelefone(cfg.site_telefone || '')
+      setSiteEmail(cfg.site_email || '')
+      setSiteEndereco(cfg.site_endereco || '')
+      setSiteInstagram(cfg.site_instagram || '')
+      setSiteFacebook(cfg.site_facebook || '')
+      setSiteYoutube(cfg.site_youtube || '')
     })
   }
 
@@ -387,6 +437,95 @@ export default function AdminDashboard() {
     }
   }
 
+  // CRUD Patrocinadores Handlers
+  const handleCriarPatrocinador = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newSponsorNome) return
+    const novo: Patrocinador = {
+      id: 's_' + Math.random().toString(36).substr(2, 9),
+      nome: newSponsorNome,
+      logo_url: newSponsorLogo || 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=150&h=150',
+      descricao: newSponsorDesc,
+      site_link: newSponsorLink || 'https://google.com',
+      ativo: newSponsorAtivo
+    }
+    await db.savePatrocinador(novo)
+    setPatrocinadores(prev => [...prev, novo])
+    setNewSponsorNome('')
+    setNewSponsorLogo('')
+    setNewSponsorDesc('')
+    setNewSponsorLink('')
+    setNewSponsorAtivo(true)
+    alert('Patrocinador cadastrado com sucesso!')
+  }
+
+  const handleExcluirPatrocinador = async (id: string) => {
+    if (confirm('Excluir este patrocinador? Todos os banners dele também serão removidos.')) {
+      await db.deletePatrocinador(id)
+      setPatrocinadores(prev => prev.filter(p => p.id !== id))
+      const bList = await db.getBanners()
+      setBanners(bList)
+    }
+  }
+
+  // CRUD Banners Handlers
+  const handleCriarBanner = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newBannerSponsorId || !newBannerMediaUrl) {
+      alert('Selecione um patrocinador e envie/insira a imagem/vídeo do banner!')
+      return
+    }
+    const novo: Banner = {
+      id: 'b_' + Math.random().toString(36).substr(2, 9),
+      patrocinador_id: newBannerSponsorId,
+      tipo: newBannerTipo,
+      imagem_url: newBannerMediaUrl,
+      link_destino: newBannerLink || 'https://google.com',
+      ativo: newBannerAtivo
+    }
+    await db.saveBanner(novo)
+    const bList = await db.getBanners()
+    setBanners(bList)
+    setNewBannerMediaUrl('')
+    setNewBannerLink('')
+    setNewBannerAtivo(true)
+    alert('Banner de publicidade cadastrado com sucesso!')
+  }
+
+  const handleStartEditBanner = (b: Banner) => {
+    setEditingBannerId(b.id)
+    setEditBannerSponsorId(b.patrocinador_id)
+    setEditBannerTipo(b.tipo)
+    setEditBannerMediaUrl(b.imagem_url)
+    setEditBannerLink(b.link_destino)
+    setEditBannerAtivo(b.ativo)
+  }
+
+  const handleSaveEditBanner = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editingBannerId || !editBannerSponsorId || !editBannerMediaUrl) return
+    const editado: Banner = {
+      id: editingBannerId,
+      patrocinador_id: editBannerSponsorId,
+      tipo: editBannerTipo,
+      imagem_url: editBannerMediaUrl,
+      link_destino: editBannerLink,
+      ativo: editBannerAtivo
+    }
+    await db.saveBanner(editado)
+    setEditingBannerId(null)
+    const bList = await db.getBanners()
+    setBanners(bList)
+    alert('Banner atualizado com sucesso!')
+  }
+
+  const handleExcluirBanner = async (id: string) => {
+    if (confirm('Excluir este banner de publicidade?')) {
+      await db.deleteBanner(id)
+      setBanners(prev => prev.filter(b => b.id !== id))
+    }
+  }
+
   // CMS Locutores Form States
   const [newLocutorName, setNewLocutorName] = useState('')
   const [newLocutorBio, setNewLocutorBio] = useState('')
@@ -486,6 +625,31 @@ export default function AdminDashboard() {
     }
   }
 
+  const handleStartEditGrade = (g: GradeProgramacao) => {
+    setEditingGradeId(g.id)
+    setEditGradeProgId(g.programa_id)
+    setEditGradeDia(g.dia_semana)
+    setEditGradeInicio(g.hora_inicio)
+    setEditGradeFim(g.hora_fim)
+  }
+
+  const handleSaveEditGrade = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editingGradeId || !editGradeProgId || !editGradeInicio || !editGradeFim) return
+    const editado: GradeProgramacao = {
+      id: editingGradeId,
+      programa_id: editGradeProgId,
+      dia_semana: Number(editGradeDia),
+      hora_inicio: editGradeInicio,
+      hora_fim: editGradeFim
+    }
+    await db.saveGrade(editado)
+    setEditingGradeId(null)
+    const gradeList = await db.getGrade()
+    setGrade(gradeList)
+    alert('Horário atualizado na grade com sucesso!')
+  }
+
   // Backup Import/Export
   const handleExportBackup = () => {
     const backupJson = db.exportBackupData()
@@ -526,6 +690,14 @@ export default function AdminDashboard() {
       streaming_principal: streamingPrincipal,
       streaming_reserva: streamingReserva,
       whatsapp_numero: whatsappNum,
+      site_slogan: siteSlogan,
+      site_slogan_completo: siteSloganCompleto,
+      site_telefone: siteTelefone,
+      site_email: siteEmail,
+      site_endereco: siteEndereco,
+      site_instagram: siteInstagram,
+      site_facebook: siteFacebook,
+      site_youtube: siteYoutube,
     }
     await db.saveConfig(cfg)
     setConfigSuccess(true)
@@ -537,6 +709,11 @@ export default function AdminDashboard() {
     // Print window triggers styling for print media. We built a beautiful printable report below
     window.print()
   }
+
+  const totalNewsViews = noticias.reduce((acc, n) => acc + (n.visualizacoes || 0), 0)
+  const totalImpressions = banners.reduce((acc, b) => acc + db.getBannerImpressions(b.id), 0)
+  const totalClicks = banners.reduce((acc, b) => acc + db.getBannerClicks(b.id), 0)
+  const ctrMedio = totalImpressions > 0 ? ((totalClicks / totalImpressions) * 100).toFixed(2) : '0.00'
 
   if (!role) {
     return (
@@ -675,27 +852,27 @@ export default function AdminDashboard() {
             {/* Metrics cards grid */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-[#1E1E1E] p-4 rounded-xl border border-white/5 space-y-1 shadow-md">
-                <span className="text-[10px] uppercase font-bold text-[#B3B3B3]">Notícias Publicadas</span>
-                <div className="text-2xl font-black text-white">{noticias.length}</div>
-                <div className="text-[9px] text-[#1DB954] font-semibold">↑ 3 esta semana</div>
+                <span className="text-[10px] uppercase font-bold text-[#B3B3B3]">Leitura de Notícias</span>
+                <div className="text-2xl font-black text-white">{totalNewsViews}</div>
+                <div className="text-[9px] text-[#1DB954] font-semibold">{noticias.length} matérias publicadas</div>
               </div>
 
               <div className="bg-[#1E1E1E] p-4 rounded-xl border border-white/5 space-y-1 shadow-md">
-                <span className="text-[10px] uppercase font-bold text-[#B3B3B3]">Ouvintes no Chat</span>
-                <div className="text-2xl font-black text-white">42</div>
-                <div className="text-[9px] text-[#1DB954] font-semibold">Ativos nos últimos 15 min</div>
+                <span className="text-[10px] uppercase font-bold text-[#B3B3B3]">Mensagens no Chat</span>
+                <div className="text-2xl font-black text-white">{messages.length}</div>
+                <div className="text-[9px] text-[#1DB954] font-semibold">Ativos nos recados ao vivo</div>
               </div>
 
               <div className="bg-[#1E1E1E] p-4 rounded-xl border border-white/5 space-y-1 shadow-md">
-                <span className="text-[10px] uppercase font-bold text-[#B3B3B3]">Visualizações de Anúncios</span>
-                <div className="text-2xl font-black text-white">12.450</div>
-                <div className="text-[9px] text-gray-500 font-semibold">Consolidado mensal</div>
+                <span className="text-[10px] uppercase font-bold text-[#B3B3B3]">Visualizações de Banners</span>
+                <div className="text-2xl font-black text-white">{totalImpressions}</div>
+                <div className="text-[9px] text-gray-500 font-semibold">Consolidado em tempo real</div>
               </div>
 
               <div className="bg-[#1E1E1E] p-4 rounded-xl border border-white/5 space-y-1 shadow-md">
                 <span className="text-[10px] uppercase font-bold text-[#B3B3B3]">Cliques em Banners</span>
-                <div className="text-2xl font-black text-[#1DB954]">874</div>
-                <div className="text-[9px] text-[#1DB954] font-semibold">CTR Médio: 7.02%</div>
+                <div className="text-2xl font-black text-[#1DB954]">{totalClicks}</div>
+                <div className="text-[9px] text-[#1DB954] font-semibold">CTR Médio: {ctrMedio}%</div>
               </div>
             </div>
 
@@ -751,14 +928,14 @@ export default function AdminDashboard() {
               <div className="bg-[#1E1E1E] border border-white/5 p-5 rounded-2xl shadow-md space-y-4">
                 <h3 className="font-bold text-sm text-white">Notícias mais populares (Top Acessos)</h3>
                 <div className="space-y-3">
-                  {noticias.slice(0, 3).map((n, idx) => (
+                  {[...noticias].sort((a, b) => (b.visualizacoes || 0) - (a.visualizacoes || 0)).slice(0, 3).map((n, idx) => (
                     <div key={n.id} className="flex items-center justify-between text-xs p-2 rounded-lg bg-[#121212]/30 border border-white/5">
                       <div className="min-w-0 flex-1 pr-4">
                         <span className="font-bold text-[#1DB954] mr-2">#{idx + 1}</span>
                         <span className="text-white truncate font-medium">{n.titulo}</span>
                       </div>
                       <span className="text-[10px] font-bold text-gray-500 whitespace-nowrap bg-[#282828] py-0.5 px-2 rounded">
-                        {n.visualizacoes} acessos
+                        {n.visualizacoes || 0} acessos
                       </span>
                     </div>
                   ))}
@@ -769,25 +946,30 @@ export default function AdminDashboard() {
               <div className="bg-[#1E1E1E] border border-white/5 p-5 rounded-2xl shadow-md space-y-4">
                 <h3 className="font-bold text-sm text-white">Melhores Banners (CTR e Cliques)</h3>
                 <div className="space-y-3">
-                  {banners.map((b, idx) => (
-                    <div key={b.id} className="flex items-center justify-between text-xs p-2 rounded-lg bg-[#121212]/30 border border-white/5">
-                      <div className="min-w-0 flex-1 pr-4">
-                        <span className="font-bold text-[#1DB954] mr-2">#{idx + 1}</span>
-                        <span className="text-white font-medium">{b.patrocinador?.nome}</span>
+                  {[...banners].sort((a, b) => db.getBannerClicks(b.id) - db.getBannerClicks(a.id)).map((b, idx) => {
+                    const clicks = db.getBannerClicks(b.id)
+                    const impressions = db.getBannerImpressions(b.id)
+                    const ctr = impressions > 0 ? ((clicks / impressions) * 100).toFixed(2) : '0.00'
+                    return (
+                      <div key={b.id} className="flex items-center justify-between text-xs p-2 rounded-lg bg-[#121212]/30 border border-white/5">
+                        <div className="min-w-0 flex-1 pr-4">
+                          <span className="font-bold text-[#1DB954] mr-2">#{idx + 1}</span>
+                          <span className="text-white font-medium">{b.patrocinador?.nome || 'Nenhum'} <span className="text-[10px] text-gray-500 font-normal">({b.tipo.replace(/_/g, ' ')})</span></span>
+                        </div>
+                        <span className="text-[10px] font-bold text-[#1DB954] whitespace-nowrap bg-[#1DB954]/10 py-0.5 px-2 rounded">
+                          CTR {ctr}% ({clicks} cliques)
+                        </span>
                       </div>
-                      <span className="text-[10px] font-bold text-[#1DB954] whitespace-nowrap bg-[#1DB954]/10 py-0.5 px-2 rounded">
-                        CTR 7.2% ({idx === 0 ? 450 : 424} cliques)
-                      </span>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               </div>
 
             </div>
 
-            {/* Quick configurations form */}
+            {/* Dynamic Site settings form */}
             <div className="bg-[#1E1E1E] border border-white/5 p-5 rounded-2xl shadow-md">
-              <h3 className="font-bold text-sm text-white mb-4">Configurações Rápidas de Transmissão</h3>
+              <h3 className="font-bold text-sm text-white mb-4">Configurações Gerais & Identidade do Site</h3>
               {configSuccess && (
                 <div className="mb-4 bg-[#1DB954]/10 border border-[#1DB954]/20 text-[#1DB954] text-xs py-2 px-3 rounded-lg flex items-center space-x-1">
                   <Check className="w-4 h-4" />
@@ -815,18 +997,102 @@ export default function AdminDashboard() {
                     />
                   </div>
                 </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">WhatsApp da Rádio (Número com DDD, apenas dígitos)</label>
+                    <input 
+                      type="text" 
+                      value={whatsappNum} 
+                      onChange={(e) => setWhatsappNum(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Slogan Curto do Site</label>
+                    <input 
+                      type="text" 
+                      value={siteSlogan} 
+                      onChange={(e) => setSiteSlogan(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">WhatsApp da Rádio (Número)</label>
+                  <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Descrição / Slogan Completo do Footer</label>
+                  <textarea 
+                    rows={2}
+                    value={siteSloganCompleto} 
+                    onChange={(e) => setSiteSloganCompleto(e.target.value)}
+                    className="w-full bg-[#121212] border border-white/10 rounded-lg p-2 text-xs focus:outline-none focus:border-[#1DB954] text-white resize-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Telefone Comercial Fixo</label>
+                    <input 
+                      type="text" 
+                      value={siteTelefone} 
+                      onChange={(e) => setSiteTelefone(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">E-mail de Contato Comercial</label>
+                    <input 
+                      type="email" 
+                      value={siteEmail} 
+                      onChange={(e) => setSiteEmail(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Endereço Físico Completo</label>
                   <input 
                     type="text" 
-                    value={whatsappNum} 
-                    onChange={(e) => setWhatsappNum(e.target.value)}
+                    value={siteEndereco} 
+                    onChange={(e) => setSiteEndereco(e.target.value)}
                     className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
                   />
                 </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Instagram URL</label>
+                    <input 
+                      type="text" 
+                      value={siteInstagram} 
+                      onChange={(e) => setSiteInstagram(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Facebook URL</label>
+                    <input 
+                      type="text" 
+                      value={siteFacebook} 
+                      onChange={(e) => setSiteFacebook(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">YouTube URL</label>
+                    <input 
+                      type="text" 
+                      value={siteYoutube} 
+                      onChange={(e) => setSiteYoutube(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+                </div>
+
                 <button 
                   type="submit" 
-                  className="bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2 px-4 rounded-full transition-colors cursor-pointer"
+                  className="bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2 px-5 rounded-full transition-colors cursor-pointer"
                 >
                   Salvar Alterações
                 </button>
@@ -991,13 +1257,13 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {/* TAB 4: GERENCIAR BANNERS (Sponsor Reports + Print/PDF) */}
+        {/* TAB 4: GERENCIAR BANNERS (Sponsor Reports + Banners & Sponsors CMS) */}
         {activeTab === 'banners' && (
           <div className="space-y-6">
             <div className="flex items-center justify-between print:hidden">
               <div>
-                <h2 className="text-xl font-extrabold text-white">Relatório de Patrocinadores & Publicidade</h2>
-                <p className="text-xs text-[#B3B3B3]">Desempenho de cliques, impressões e relatórios comerciais.</p>
+                <h2 className="text-xl font-extrabold text-white">Patrocinadores & Publicidade</h2>
+                <p className="text-xs text-[#B3B3B3]">Gerencie anunciantes, banners de publicidade (imagem ou vídeo) e visualize métricas reais.</p>
               </div>
               <button 
                 onClick={handleExportPDF}
@@ -1016,7 +1282,7 @@ export default function AdminDashboard() {
                   <p className="text-sm text-gray-500">Relatório Comercial de Veiculação de Anúncios</p>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs block">Data do Relatório: {new Date().toLocaleDateString('pt-BR')}</span>
+                  <span className="text-xs block">Data do Relatório: ${new Date().toLocaleDateString('pt-BR')}</span>
                   <span className="text-xs block">São João del-Rei, MG</span>
                 </div>
               </div>
@@ -1034,15 +1300,20 @@ export default function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody>
-                    {banners.map(b => (
-                      <tr key={b.id}>
-                        <td className="border border-gray-300 p-2 font-bold">{b.patrocinador?.nome}</td>
-                        <td className="border border-gray-300 p-2 capitalize">{b.tipo.replace(/_/g, ' ')}</td>
-                        <td className="border border-gray-300 p-2 text-center">6,225</td>
-                        <td className="border border-gray-300 p-2 text-center">437</td>
-                        <td className="border border-gray-300 p-2 text-center font-bold text-green-700">7.02%</td>
-                      </tr>
-                    ))}
+                    {banners.map(b => {
+                      const clicks = db.getBannerClicks(b.id)
+                      const impressions = db.getBannerImpressions(b.id)
+                      const ctr = impressions > 0 ? ((clicks / impressions) * 100).toFixed(2) : '0.00'
+                      return (
+                        <tr key={b.id}>
+                          <td className="border border-gray-300 p-2 font-bold">{b.patrocinador?.nome || 'Nenhum'}</td>
+                          <td className="border border-gray-300 p-2 capitalize">{b.tipo.replace(/_/g, ' ')}</td>
+                          <td className="border border-gray-300 p-2 text-center">{impressions}</td>
+                          <td className="border border-gray-300 p-2 text-center">{clicks}</td>
+                          <td className="border border-gray-300 p-2 text-center font-bold text-green-700">{ctr}%</td>
+                        </tr>
+                      )
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -1052,46 +1323,387 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            {/* List of active sponsors */}
+            {/* List of active sponsors with real metrics */}
             <div className="bg-[#1E1E1E] border border-white/5 rounded-2xl overflow-hidden shadow-md print:hidden">
               <div className="bg-[#070707] px-4 py-3 border-b border-white/5 flex items-center justify-between text-xs font-bold text-[#B3B3B3]">
                 <span>Anunciante / Patrocinador</span>
-                <span>Banner de Campanha</span>
-                <span>Cliques</span>
+                <span>Posição / Campanha</span>
+                <span>Cliques Reais</span>
                 <span>Visualizações</span>
-                <span>CTR</span>
+                <span>CTR %</span>
               </div>
 
               <div className="divide-y divide-white/5">
-                {banners.map(b => (
-                  <div key={b.id} className="p-4 grid grid-cols-5 gap-4 items-center hover:bg-[#1C1C1C] text-xs">
-                    <div className="flex items-center space-x-2 col-span-1">
-                      <img 
-                        src={b.patrocinador?.logo_url} 
-                        alt={b.patrocinador?.nome} 
-                        className="w-8 h-8 rounded-full object-cover"
+                {banners.length === 0 ? (
+                  <p className="text-xs text-gray-500 italic p-4 text-center">Nenhum banner ativo.</p>
+                ) : (
+                  banners.map(b => {
+                    const clicks = db.getBannerClicks(b.id)
+                    const impressions = db.getBannerImpressions(b.id)
+                    const ctr = impressions > 0 ? ((clicks / impressions) * 100).toFixed(2) : '0.00'
+                    return (
+                      <div key={b.id} className="p-4 grid grid-cols-5 gap-4 items-center hover:bg-[#1C1C1C] text-xs">
+                        <div className="flex items-center space-x-2 col-span-1 min-w-0">
+                          {b.patrocinador?.logo_url && (
+                            <img 
+                              src={b.patrocinador.logo_url} 
+                              alt={b.patrocinador.nome} 
+                              className="w-8 h-8 rounded-full object-cover flex-shrink-0"
+                            />
+                          )}
+                          <span className="font-bold text-white truncate">{b.patrocinador?.nome || 'Nenhum'}</span>
+                        </div>
+
+                        <div className="col-span-1 capitalize text-[#B3B3B3] truncate">
+                          {b.tipo.replace(/_/g, ' ')}
+                        </div>
+
+                        <div className="col-span-1 text-white font-bold">
+                          {clicks}
+                        </div>
+
+                        <div className="col-span-1 text-white">
+                          {impressions}
+                        </div>
+
+                        <div className="col-span-1 text-[#1DB954] font-bold">
+                          {ctr}%
+                        </div>
+                      </div>
+                    )
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* CMS FORM SECTION FOR BANNERS AND SPONSORS */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 print:hidden">
+              
+              {/* SECTION A: Patrocinadores (Sponsors) CRUD */}
+              <div className="bg-[#1E1E1E] border border-white/5 p-5 rounded-2xl shadow-md space-y-4">
+                <h3 className="font-bold text-sm text-white">1. Cadastrar Anunciante / Patrocinador</h3>
+                
+                <form onSubmit={handleCriarPatrocinador} className="space-y-4">
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Nome do Anunciante</label>
+                    <input 
+                      type="text" 
+                      required
+                      placeholder="Ex: Supermercado Bergão"
+                      value={newSponsorNome} 
+                      onChange={(e) => setNewSponsorNome(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Descrição Comercial</label>
+                    <input 
+                      type="text" 
+                      placeholder="Ex: O maior supermercado de São João del-Rei..."
+                      value={newSponsorDesc} 
+                      onChange={(e) => setNewSponsorDesc(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Link do Site / Redes Sociais</label>
+                    <input 
+                      type="text" 
+                      placeholder="https://..."
+                      value={newSponsorLink} 
+                      onChange={(e) => setNewSponsorLink(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Logo do Patrocinador (URL ou PC)</label>
+                    <input 
+                      type="text" 
+                      placeholder="URL da logo"
+                      value={newSponsorLogo} 
+                      onChange={(e) => setNewSponsorLogo(e.target.value)}
+                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                    />
+                    <div className="mt-2 flex items-center space-x-3">
+                      <input 
+                        type="file" 
+                        accept="image/*"
+                        onChange={(e) => handleLocalFileUpload(e, setNewSponsorLogo, 'newSponsorLogo')}
+                        className="hidden" 
+                        id="file-upload-sponsor"
                       />
-                      <span className="font-bold text-white">{b.patrocinador?.nome}</span>
-                    </div>
-
-                    <div className="col-span-1 capitalize text-[#B3B3B3] truncate">
-                      {b.tipo.replace(/_/g, ' ')}
-                    </div>
-
-                    <div className="col-span-1 text-white font-bold">
-                      {b.id === 'b1' ? 450 : 424}
-                    </div>
-
-                    <div className="col-span-1 text-white">
-                      6,225
-                    </div>
-
-                    <div className="col-span-1 text-[#1DB954] font-bold">
-                      7.02%
+                      <label 
+                        htmlFor="file-upload-sponsor" 
+                        className="bg-[#282828] hover:bg-neutral-800 text-white text-[10px] font-bold py-1.5 px-3 rounded-full cursor-pointer transition-colors"
+                      >
+                        {uploadingField === 'newSponsorLogo' ? 'Enviando...' : 'Carregar Imagem do PC'}
+                      </label>
                     </div>
                   </div>
-                ))}
+
+                  <button 
+                    type="submit" 
+                    className="bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2 px-5 rounded-full transition-colors cursor-pointer flex items-center space-x-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Salvar Patrocinador</span>
+                  </button>
+                </form>
+
+                {/* List of current sponsors to delete */}
+                <div className="border-t border-white/5 pt-4 space-y-3">
+                  <h4 className="font-bold text-xs text-white">Anunciantes Cadastrados</h4>
+                  <div className="divide-y divide-white/5 max-h-[180px] overflow-y-auto pr-1">
+                    {patrocinadores.length === 0 ? (
+                      <p className="text-[10px] text-gray-500 italic py-2">Nenhum patrocinador cadastrado.</p>
+                    ) : (
+                      patrocinadores.map(p => (
+                        <div key={p.id} className="py-2 flex items-center justify-between text-xs">
+                          <div className="flex items-center space-x-2 min-w-0 flex-1 pr-3">
+                            <img src={p.logo_url} alt={p.nome} className="w-6 h-6 rounded-full object-cover flex-shrink-0" />
+                            <span className="font-semibold text-[#B3B3B3] truncate">{p.nome}</span>
+                          </div>
+                          <button 
+                            type="button"
+                            onClick={() => handleExcluirPatrocinador(p.id)}
+                            className="p-1 bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white rounded cursor-pointer transition-colors"
+                            title="Excluir Patrocinador"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
               </div>
+
+              {/* SECTION B: Banners CRUD (Criar / Editar) */}
+              <div className="bg-[#1E1E1E] border border-white/5 p-5 rounded-2xl shadow-md space-y-4">
+                {editingBannerId ? (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-bold text-sm text-[#1DB954]">Editar Banner de Publicidade</h3>
+                      <button 
+                        onClick={() => setEditingBannerId(null)}
+                        className="text-[10px] text-gray-400 hover:text-white uppercase font-bold cursor-pointer"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleSaveEditBanner} className="space-y-4">
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Patrocinador</label>
+                        <select
+                          required
+                          value={editBannerSponsorId}
+                          onChange={(e) => setEditBannerSponsorId(e.target.value)}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954] text-white"
+                        >
+                          <option value="">Selecione o anunciante...</option>
+                          {patrocinadores.map(p => (
+                            <option key={p.id} value={p.id}>{p.nome}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Posição / Tipo do Banner</label>
+                        <select
+                          required
+                          value={editBannerTipo}
+                          onChange={(e) => setEditBannerTipo(e.target.value as Banner['tipo'])}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954] text-white"
+                        >
+                          <option value="topo_cabecalho">Topo do Cabeçalho (1200x200)</option>
+                          <option value="entre_player_noticias">Entre o Player e Notícias (1200x250)</option>
+                          <option value="entre_noticias">No Meio das Notícias (1200x200)</option>
+                          <option value="lateral_noticias">Lateral de Notícias (300x250)</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Link de Destino (Redirecionamento)</label>
+                        <input 
+                          type="text" 
+                          required
+                          value={editBannerLink} 
+                          onChange={(e) => setEditBannerLink(e.target.value)}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Imagem ou Vídeo do Banner (URL ou PC)</label>
+                        <input 
+                          type="text" 
+                          required
+                          placeholder="Cole a URL ou envie do PC"
+                          value={editBannerMediaUrl} 
+                          onChange={(e) => setEditBannerMediaUrl(e.target.value)}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                        />
+                        <div className="mt-2 flex items-center space-x-3">
+                          <input 
+                            type="file" 
+                            accept="image/*,video/*"
+                            onChange={(e) => handleLocalFileUpload(e, setEditBannerMediaUrl, 'editBannerMediaUrl')}
+                            className="hidden" 
+                            id="file-upload-edit-banner"
+                          />
+                          <label 
+                            htmlFor="file-upload-edit-banner" 
+                            className="bg-[#282828] hover:bg-neutral-800 text-white text-[10px] font-bold py-1.5 px-3 rounded-full cursor-pointer transition-colors"
+                          >
+                            {uploadingField === 'editBannerMediaUrl' ? 'Enviando...' : 'Carregar Imagem/Vídeo do PC'}
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center space-x-2">
+                        <input 
+                          type="checkbox" 
+                          id="editBannerAtivo"
+                          checked={editBannerAtivo}
+                          onChange={(e) => setEditBannerAtivo(e.target.checked)}
+                          className="rounded border-white/10 bg-[#121212] text-[#1DB954] focus:ring-0"
+                        />
+                        <label htmlFor="editBannerAtivo" className="text-xs text-[#B3B3B3] font-bold select-none cursor-pointer">Banner Ativo (Visível no site)</label>
+                      </div>
+
+                      <button 
+                        type="submit" 
+                        className="bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2 px-5 rounded-full transition-colors cursor-pointer"
+                      >
+                        Salvar Alterações
+                      </button>
+                    </form>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="font-bold text-sm text-white">2. Cadastrar Novo Banner</h3>
+                    
+                    <form onSubmit={handleCriarBanner} className="space-y-4">
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Patrocinador</label>
+                        <select
+                          required
+                          value={newBannerSponsorId}
+                          onChange={(e) => setNewBannerSponsorId(e.target.value)}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954] text-white"
+                        >
+                          <option value="">Selecione o anunciante...</option>
+                          {patrocinadores.map(p => (
+                            <option key={p.id} value={p.id}>{p.nome}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Posição / Tipo do Banner</label>
+                        <select
+                          required
+                          value={newBannerTipo}
+                          onChange={(e) => setNewBannerTipo(e.target.value as Banner['tipo'])}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954] text-white"
+                        >
+                          <option value="topo_cabecalho">Topo do Cabeçalho (1200x200)</option>
+                          <option value="entre_player_noticias">Entre o Player e Notícias (1200x250)</option>
+                          <option value="entre_noticias">No Meio das Notícias (1200x200)</option>
+                          <option value="lateral_noticias">Lateral de Notícias (300x250)</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Link de Destino (Redirecionamento)</label>
+                        <input 
+                          type="text" 
+                          placeholder="https://..."
+                          value={newBannerLink} 
+                          onChange={(e) => setNewBannerLink(e.target.value)}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Imagem ou Vídeo do Banner (URL ou PC)</label>
+                        <input 
+                          type="text" 
+                          placeholder="Cole a URL ou envie do PC"
+                          value={newBannerMediaUrl} 
+                          onChange={(e) => setNewBannerMediaUrl(e.target.value)}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                        />
+                        <div className="mt-2 flex items-center space-x-3">
+                          <input 
+                            type="file" 
+                            accept="image/*,video/*"
+                            onChange={(e) => handleLocalFileUpload(e, setNewBannerMediaUrl, 'newBannerMediaUrl')}
+                            className="hidden" 
+                            id="file-upload-banner"
+                          />
+                          <label 
+                            htmlFor="file-upload-banner" 
+                            className="bg-[#282828] hover:bg-neutral-800 text-white text-[10px] font-bold py-1.5 px-3 rounded-full cursor-pointer transition-colors"
+                          >
+                            {uploadingField === 'newBannerMediaUrl' ? 'Enviando...' : 'Carregar Imagem/Vídeo do PC'}
+                          </label>
+                        </div>
+                      </div>
+
+                      <button 
+                        type="submit" 
+                        className="bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2 px-5 rounded-full transition-colors cursor-pointer flex items-center space-x-1.5"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Publicar Banner</span>
+                      </button>
+                    </form>
+                  </>
+                )}
+
+                {/* List of current banners to edit or delete */}
+                <div className="border-t border-white/5 pt-4 space-y-3">
+                  <h4 className="font-bold text-xs text-white">Banners Cadastrados</h4>
+                  <div className="divide-y divide-white/5 max-h-[180px] overflow-y-auto pr-1">
+                    {banners.length === 0 ? (
+                      <p className="text-[10px] text-gray-500 italic py-2">Nenhum banner cadastrado.</p>
+                    ) : (
+                      banners.map(b => (
+                        <div key={b.id} className="py-2 flex items-center justify-between text-xs">
+                          <div className="min-w-0 flex-1 pr-3">
+                            <span className="font-semibold text-[#B3B3B3] truncate block">{b.patrocinador?.nome || 'Nenhum'}</span>
+                            <span className="text-[10px] text-gray-500 block capitalize">{b.tipo.replace(/_/g, ' ')} {b.imagem_url.endsWith('.mp4') ? '🎥 (Vídeo)' : '🖼️ (Imagem)'}</span>
+                          </div>
+                          <div className="flex items-center space-x-2 flex-shrink-0">
+                            <button 
+                              type="button"
+                              onClick={() => handleStartEditBanner(b)}
+                              className="p-1 bg-[#282828] hover:bg-neutral-700 text-[#B3B3B3] hover:text-white rounded cursor-pointer transition-colors"
+                              title="Editar Banner"
+                            >
+                              <span className="text-[10px] px-1 font-bold">✏️</span>
+                            </button>
+                            <button 
+                              type="button"
+                              onClick={() => handleExcluirBanner(b.id)}
+                              className="p-1 bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white rounded cursor-pointer transition-colors"
+                              title="Excluir Banner"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+
             </div>
           </div>
         )}
@@ -1581,76 +2193,159 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              {/* Criar Grade Slot Form */}
+              {/* Criar / Editar Grade Slot Form */}
               <div className="bg-[#1E1E1E] border border-white/5 p-5 rounded-2xl shadow-md space-y-4">
-                <h3 className="font-bold text-sm text-white">2. Agendar Horário na Grade Semanal</h3>
-                <form onSubmit={handleCriarGrade} className="space-y-4">
-                  <div>
-                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Programa</label>
-                    <select
-                      required
-                      value={newGradeProgId}
-                      onChange={(e) => setNewGradeProgId(e.target.value)}
-                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954] text-white"
-                    >
-                      <option value="">Selecione o programa...</option>
-                      {programas.map(p => (
-                        <option key={p.id} value={p.id}>{p.nome} (com {p.locutor?.nome})</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Dia da Semana</label>
-                    <select
-                      required
-                      value={newGradeDia}
-                      onChange={(e) => setNewGradeDia(Number(e.target.value))}
-                      className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954] text-white"
-                    >
-                      <option value={1}>Segunda-feira</option>
-                      <option value={2}>Terça-feira</option>
-                      <option value={3}>Quarta-feira</option>
-                      <option value={4}>Quinta-feira</option>
-                      <option value={5}>Sexta-feira</option>
-                      <option value={6}>Sábado</option>
-                      <option value={0}>Domingo</option>
-                    </select>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Horário de Início</label>
-                      <input 
-                        type="text" 
-                        required
-                        placeholder="HH:MM"
-                        value={newGradeInicio} 
-                        onChange={(e) => setNewGradeInicio(e.target.value)}
-                        className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
-                      />
+                {editingGradeId ? (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-bold text-sm text-[#1DB954]">Editar Horário na Grade</h3>
+                      <button 
+                        onClick={() => setEditingGradeId(null)}
+                        className="text-[10px] text-gray-400 hover:text-white uppercase font-bold cursor-pointer"
+                      >
+                        Cancelar
+                      </button>
                     </div>
-                    <div>
-                      <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Horário de Fim</label>
-                      <input 
-                        type="text" 
-                        required
-                        placeholder="HH:MM"
-                        value={newGradeFim} 
-                        onChange={(e) => setNewGradeFim(e.target.value)}
-                        className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
-                      />
-                    </div>
-                  </div>
 
-                  <button 
-                    type="submit" 
-                    className="bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2 px-5 rounded-full transition-colors cursor-pointer flex items-center space-x-1.5"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Adicionar à Grade</span>
-                  </button>
-                </form>
+                    <form onSubmit={handleSaveEditGrade} className="space-y-4">
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Programa</label>
+                        <select
+                          required
+                          value={editGradeProgId}
+                          onChange={(e) => setEditGradeProgId(e.target.value)}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954] text-white"
+                        >
+                          <option value="">Selecione o programa...</option>
+                          {programas.map(p => (
+                            <option key={p.id} value={p.id}>{p.nome} (com {p.locutor?.nome})</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Dia da Semana</label>
+                        <select
+                          required
+                          value={editGradeDia}
+                          onChange={(e) => setEditGradeDia(Number(e.target.value))}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954] text-white"
+                        >
+                          <option value={1}>Segunda-feira</option>
+                          <option value={2}>Terça-feira</option>
+                          <option value={3}>Quarta-feira</option>
+                          <option value={4}>Quinta-feira</option>
+                          <option value={5}>Sexta-feira</option>
+                          <option value={6}>Sábado</option>
+                          <option value={0}>Domingo</option>
+                        </select>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Horário de Início</label>
+                          <input 
+                            type="text" 
+                            required
+                            placeholder="HH:MM"
+                            value={editGradeInicio} 
+                            onChange={(e) => setEditGradeInicio(e.target.value)}
+                            className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Horário de Fim</label>
+                          <input 
+                            type="text" 
+                            required
+                            placeholder="HH:MM"
+                            value={editGradeFim} 
+                            onChange={(e) => setEditGradeFim(e.target.value)}
+                            className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                          />
+                        </div>
+                      </div>
+
+                      <button 
+                        type="submit" 
+                        className="bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2 px-5 rounded-full transition-colors cursor-pointer"
+                      >
+                        Salvar Alterações
+                      </button>
+                    </form>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="font-bold text-sm text-white">2. Agendar Horário na Grade Semanal</h3>
+                    <form onSubmit={handleCriarGrade} className="space-y-4">
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Programa</label>
+                        <select
+                          required
+                          value={newGradeProgId}
+                          onChange={(e) => setNewGradeProgId(e.target.value)}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954] text-white"
+                        >
+                          <option value="">Selecione o programa...</option>
+                          {programas.map(p => (
+                            <option key={p.id} value={p.id}>{p.nome} (com {p.locutor?.nome})</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Dia da Semana</label>
+                        <select
+                          required
+                          value={newGradeDia}
+                          onChange={(e) => setNewGradeDia(Number(e.target.value))}
+                          className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954] text-white"
+                        >
+                          <option value={1}>Segunda-feira</option>
+                          <option value={2}>Terça-feira</option>
+                          <option value={3}>Quarta-feira</option>
+                          <option value={4}>Quinta-feira</option>
+                          <option value={5}>Sexta-feira</option>
+                          <option value={6}>Sábado</option>
+                          <option value={0}>Domingo</option>
+                        </select>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Horário de Início</label>
+                          <input 
+                            type="text" 
+                            required
+                            placeholder="HH:MM"
+                            value={newGradeInicio} 
+                            onChange={(e) => setNewGradeInicio(e.target.value)}
+                            className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[9px] uppercase font-bold text-[#B3B3B3] mb-1">Horário de Fim</label>
+                          <input 
+                            type="text" 
+                            required
+                            placeholder="HH:MM"
+                            value={newGradeFim} 
+                            onChange={(e) => setNewGradeFim(e.target.value)}
+                            className="w-full bg-[#121212] border border-white/10 rounded-lg py-2 px-3 text-xs focus:outline-none focus:border-[#1DB954]"
+                          />
+                        </div>
+                      </div>
+
+                      <button 
+                        type="submit" 
+                        className="bg-[#1DB954] hover:bg-[#1ed760] text-black text-xs font-bold py-2 px-5 rounded-full transition-colors cursor-pointer flex items-center space-x-1.5"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Adicionar à Grade</span>
+                      </button>
+                    </form>
+                  </>
+                )}
               </div>
 
             </div>
@@ -1682,12 +2377,22 @@ export default function AdminDashboard() {
                       <span>{g.hora_inicio} - {g.hora_fim}</span>
                     </div>
 
-                    <button 
-                      onClick={() => handleExcluirGrade(g.id)}
-                      className="p-1.5 bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white rounded cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="flex items-center space-x-2">
+                      <button 
+                        type="button"
+                        onClick={() => handleStartEditGrade(g)}
+                        className="p-1.5 bg-[#282828] hover:bg-neutral-700 text-[#B3B3B3] hover:text-white rounded cursor-pointer transition-colors"
+                        title="Editar Horário"
+                      >
+                        <span className="text-[10px] px-1 font-bold">✏️</span>
+                      </button>
+                      <button 
+                        onClick={() => handleExcluirGrade(g.id)}
+                        className="p-1.5 bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white rounded cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
