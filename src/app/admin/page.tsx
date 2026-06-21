@@ -19,9 +19,10 @@ export default function AdminLogin() {
     setErrorMsg('')
 
     // Try Supabase Auth first
-    if (supabase) {
+    const client = supabase as any
+    if (client) {
       try {
-        const { error } = await supabase.auth.signInWithPassword({
+        const { error } = await client.auth.signInWithPassword({
           email,
           password
         })

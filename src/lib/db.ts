@@ -1,13 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
-
-export const supabase = (supabaseUrl && supabaseAnonKey) 
-  ? createClient(supabaseUrl, supabaseAnonKey)
-  : null
-
-// --- MOCK DATA ---
+// --- MOCK DATA TYPES ---
 export interface Locutor {
   id: string
   nome: string
@@ -110,6 +101,8 @@ export interface MensagemChat {
   criado_em: string
 }
 
+export const supabase = null // Supabase completely deactivated
+
 const mockLocutores: Locutor[] = [
   { id: 'l1', nome: 'Valdir Gomes', bio: 'Radialista com mais de 30 anos de carreira no Campo das Vertentes. Apaixonado por jornalismo comunitário e flashbacks.', foto_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200&h=200' },
   { id: 'l2', nome: 'Bebeto', bio: 'Cronista esportivo com análises táticas e muita descontração sobre o futebol mineiro e nacional.', foto_url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=200&h=200' },
@@ -127,14 +120,12 @@ const mockProgramas: Programa[] = [
 ]
 
 const mockGrade: GradeProgramacao[] = [
-  // Seg a Sex
   ...[1, 2, 3, 4, 5].flatMap(dia => [
     { id: `g-valdir-${dia}`, programa_id: 'p1', dia_semana: dia, hora_inicio: '09:00', hora_fim: '11:00', programa: mockProgramas[0] },
     { id: `g-tabela-${dia}`, programa_id: 'p2', dia_semana: dia, hora_inicio: '11:00', hora_fim: '11:30', programa: mockProgramas[1] },
     { id: `g-esporte-${dia}`, programa_id: 'p3', dia_semana: dia, hora_inicio: '16:30', hora_fim: '17:00', programa: mockProgramas[2] },
     { id: `g-show-${dia}`, programa_id: 'p4', dia_semana: dia, hora_inicio: '20:00', hora_fim: '23:00', programa: mockProgramas[3] }
   ]),
-  // Sabado
   { id: 'g-rap-6', programa_id: 'p5', dia_semana: 6, hora_inicio: '14:00', hora_fim: '16:00', programa: mockProgramas[4] },
   { id: 'g-espirita-6', programa_id: 'p6', dia_semana: 6, hora_inicio: '16:00', hora_fim: '17:00', programa: mockProgramas[5] }
 ]
@@ -294,343 +285,240 @@ const setLocalData = (key: string, value: unknown): void => {
   }
 }
 
+const isServer = typeof window === 'undefined'
+
+// Universal KV Get
+async function kvGetUniversal(key: string, defaultValue: any): Promise<any> {
+  if (isServer) {
+    const { kvGet } = require('./kv')
+    const val = await kvGet(key)
+    return val !== null ? val : defaultValue
+  } else {
+    try {
+      const res = await fetch('/api/db', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'get', key })
+      })
+      if (!res.ok) throw new Error()
+      const json = await res.json()
+      return json.data !== null ? json.data : defaultValue
+    } catch {
+      return getLocalData('ecologica_' + key, defaultValue)
+    }
+  }
+}
+
+// Universal KV Set
+async function kvSetUniversal(key: string, value: any): Promise<void> {
+  if (isServer) {
+    const { kvSet } = require('./kv')
+    await kvSet(key, value)
+  } else {
+    try {
+      await fetch('/api/db', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'set', key, value })
+      })
+    } catch {
+      setLocalData('ecologica_' + key, value)
+    }
+  }
+}
+
 // --- DB CLIENT HELPER API ---
 export const db = {
   // Configurações
   async getConfig(): Promise<typeof mockConfig> {
-    if (supabase) {
-      const { data } = await supabase.from('configuracoes_gerais').select('*').single()
-      if (data) return data
-    }
-    return getLocalData('ecologica_config', mockConfig)
+    return kvGetUniversal('config', mockConfig)
   },
 
   async saveConfig(config: typeof mockConfig): Promise<typeof mockConfig> {
-    if (supabase) {
-      const { error } = await supabase.from('configuracoes_gerais').upsert([config])
-      if (error) {
-        console.error('Erro ao salvar configuracoes no Supabase:', error)
-      }
-    } else {
-      setLocalData('ecologica_config', config)
-    }
+    await kvSetUniversal('config', config)
     return config
   },
 
   // Locutores
   async getLocutores(): Promise<Locutor[]> {
-    if (supabase) {
-      const { data } = await supabase.from('locutores').select('*')
-      if (data) return data
-    }
-    return getLocalData('ecologica_locutores', mockLocutores)
+    return kvGetUniversal('locutores', mockLocutores)
   },
 
   async saveLocutor(locutor: Locutor): Promise<Locutor> {
-    if (supabase) {
-      await supabase.from('locutores').upsert([locutor])
+    const list = await kvGetUniversal('locutores', mockLocutores)
+    const index = list.findIndex((l: any) => l.id === locutor.id)
+    if (index >= 0) {
+      list[index] = locutor
     } else {
-      const list = getLocalData('ecologica_locutores', mockLocutores)
-      const index = list.findIndex(l => l.id === locutor.id)
-      if (index >= 0) {
-        list[index] = locutor
-      } else {
-        list.push(locutor)
-      }
-      setLocalData('ecologica_locutores', list)
+      list.push(locutor)
     }
+    await kvSetUniversal('locutores', list)
     return locutor
   },
 
   async deleteLocutor(id: string): Promise<void> {
-    if (supabase) {
-      await supabase.from('locutores').delete().eq('id', id)
-    } else {
-      const list = getLocalData('ecologica_locutores', mockLocutores)
-      const filtered = list.filter(l => l.id !== id)
-      setLocalData('ecologica_locutores', filtered)
-    }
+    const list = await kvGetUniversal('locutores', mockLocutores)
+    const filtered = list.filter((l: any) => l.id !== id)
+    await kvSetUniversal('locutores', filtered)
   },
 
   // Programas
   async getProgramas(): Promise<Programa[]> {
-    if (supabase) {
-      const { data } = await supabase.from('programas').select('*, locutores(*)')
-      if (data) {
-        return data.map(p => ({
-          ...p,
-          locutor: p.locutores
-        }))
-      }
-    }
-    const localProgramas = getLocalData('ecologica_programas', mockProgramas)
-    const localLocutores = getLocalData('ecologica_locutores', mockLocutores)
-    return localProgramas.map(p => ({
+    const list = await kvGetUniversal('programas', mockProgramas)
+    const locs = await this.getLocutores()
+    return list.map((p: any) => ({
       ...p,
-      locutor: localLocutores.find(l => l.id === p.locutor_id)
+      locutor: locs.find((l: any) => l.id === p.locutor_id)
     }))
   },
 
   async savePrograma(programa: Programa): Promise<Programa> {
-    if (supabase) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { locutor, ...rest } = programa
-      await supabase.from('programas').upsert([rest])
+    const list = await kvGetUniversal('programas', mockProgramas)
+    const index = list.findIndex((p: any) => p.id === programa.id)
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { locutor, ...rest } = programa
+    if (index >= 0) {
+      list[index] = rest
     } else {
-      const list = getLocalData('ecologica_programas', mockProgramas)
-      const index = list.findIndex(p => p.id === programa.id)
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { locutor, ...cleanPrograma } = programa
-      if (index >= 0) {
-        list[index] = cleanPrograma
-      } else {
-        list.push(cleanPrograma)
-      }
-      setLocalData('ecologica_programas', list)
+      list.push(rest)
     }
+    await kvSetUniversal('programas', list)
     return programa
   },
 
   async deletePrograma(id: string): Promise<void> {
-    if (supabase) {
-      await supabase.from('programas').delete().eq('id', id)
-    } else {
-      const list = getLocalData('ecologica_programas', mockProgramas)
-      const filtered = list.filter(p => p.id !== id)
-      setLocalData('ecologica_programas', filtered)
-    }
+    const list = await kvGetUniversal('programas', mockProgramas)
+    const filtered = list.filter((p: any) => p.id !== id)
+    await kvSetUniversal('programas', filtered)
   },
 
-  // Grade Horária
+  // Grade
   async getGrade(): Promise<GradeProgramacao[]> {
-    if (supabase) {
-      const { data } = await supabase.from('grade_programacao').select('*, programas(*, locutores(*))')
-      if (data) {
-        return data.map(g => ({
-          ...g,
-          programa: {
-            ...g.programas,
-            locutor: g.programas?.locutores
-          }
-        }))
-      }
-    }
-    const localGrade = getLocalData('ecologica_grade', mockGrade)
-    const localProgramas = getLocalData('ecologica_programas', mockProgramas)
-    const localLocutores = getLocalData('ecologica_locutores', mockLocutores)
-
-    return localGrade.map(g => {
-      const p = localProgramas.find(prog => prog.id === g.programa_id)
-      const loc = p ? localLocutores.find(l => l.id === p.locutor_id) : undefined
-      return {
-        ...g,
-        programa: p ? { ...p, locutor: loc } : undefined
-      }
-    })
+    const list = await kvGetUniversal('grade', mockGrade)
+    const progs = await this.getProgramas()
+    return list.map((g: any) => ({
+      ...g,
+      programa: progs.find((p: any) => p.id === g.programa_id)
+    }))
   },
 
-  async saveGrade(gradeItem: GradeProgramacao): Promise<GradeProgramacao> {
-    if (supabase) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { programa, ...rest } = gradeItem
-      await supabase.from('grade_programacao').upsert([rest])
+  async saveGrade(grade: GradeProgramacao): Promise<GradeProgramacao> {
+    const list = await kvGetUniversal('grade', mockGrade)
+    const index = list.findIndex((g: any) => g.id === grade.id)
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { programa, ...rest } = grade
+    if (index >= 0) {
+      list[index] = rest
     } else {
-      const list = getLocalData('ecologica_grade', mockGrade)
-      const index = list.findIndex(g => g.id === gradeItem.id)
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { programa, ...cleanGrade } = gradeItem
-      if (index >= 0) {
-        list[index] = cleanGrade
-      } else {
-        list.push(cleanGrade)
-      }
-      setLocalData('ecologica_grade', list)
+      list.push(rest)
     }
-    return gradeItem
+    await kvSetUniversal('grade', list)
+    return grade
   },
 
   async deleteGrade(id: string): Promise<void> {
-    if (supabase) {
-      await supabase.from('grade_programacao').delete().eq('id', id)
-    } else {
-      const list = getLocalData('ecologica_grade', mockGrade)
-      const filtered = list.filter(g => g.id !== id)
-      setLocalData('ecologica_grade', filtered)
-    }
+    const list = await kvGetUniversal('grade', mockGrade)
+    const filtered = list.filter((g: any) => g.id !== id)
+    await kvSetUniversal('grade', filtered)
   },
 
-  getProgramaNoArAgora(grade: GradeProgramacao[]): GradeProgramacao | null {
-    // Horário local de São João del-Rei (GMT-3)
-    const now = new Date()
-    const diaSemana = now.getDay() // 0-6
-    const horaAtualMin = now.getHours() * 60 + now.getMinutes()
-
-    const programaAtual = grade.find(g => {
-      if (g.dia_semana !== diaSemana) return false
-      
-      const [hInit, mInit] = g.hora_inicio.split(':').map(Number)
-      const [hEnd, mEnd] = g.hora_fim.split(':').map(Number)
-      const initMin = hInit * 60 + mInit
-      const endMin = hEnd * 60 + mEnd
-      
-      return horaAtualMin >= initMin && horaAtualMin < endMin
-    })
-
-    return programaAtual || null
-  },
-
-  // Notícias
+  // Noticias
   async getNoticias(): Promise<Noticia[]> {
-    if (supabase) {
-      const { data } = await supabase.from('noticias').select('*').order('publicado_em', { ascending: false })
-      if (data) return data
-    }
-    return getLocalData('ecologica_noticias', mockNoticias)
+    return kvGetUniversal('noticias', mockNoticias)
   },
 
   async saveNoticia(noticia: Noticia): Promise<Noticia> {
-    if (supabase) {
-      await supabase.from('noticias').upsert([noticia])
+    const list = await kvGetUniversal('noticias', mockNoticias)
+    const index = list.findIndex((n: any) => n.id === noticia.id)
+    if (index >= 0) {
+      list[index] = noticia
     } else {
-      const list = getLocalData('ecologica_noticias', mockNoticias)
-      const index = list.findIndex(n => n.id === noticia.id)
-      if (index >= 0) {
-        list[index] = noticia
-      } else {
-        list.unshift(noticia)
-      }
-      setLocalData('ecologica_noticias', list)
+      list.unshift(noticia)
     }
+    await kvSetUniversal('noticias', list)
     return noticia
   },
 
   async deleteNoticia(id: string): Promise<void> {
-    if (supabase) {
-      await supabase.from('noticias').delete().eq('id', id)
-    } else {
-      const list = getLocalData('ecologica_noticias', mockNoticias)
-      const filtered = list.filter(n => n.id !== id)
-      setLocalData('ecologica_noticias', filtered)
-    }
+    const list = await kvGetUniversal('noticias', mockNoticias)
+    const filtered = list.filter((n: any) => n.id !== id)
+    await kvSetUniversal('noticias', filtered)
   },
 
   // Jornais parceiros
   async getArticlesParceiros(): Promise<ArticleParceiro[]> {
-    if (supabase) {
-      const { data } = await supabase.from('noticias_parceiras').select('*').order('publicado_em', { ascending: false })
-      if (data) return data
-    }
-    return getLocalData('ecologica_articles_parceiros', mockArticlesParceiros)
+    return kvGetUniversal('articles_parceiros', mockArticlesParceiros)
   },
 
   async saveArticleParceiro(art: ArticleParceiro): Promise<ArticleParceiro> {
-    if (supabase) {
-      await supabase.from('noticias_parceiras').upsert([art])
+    const list = await kvGetUniversal('articles_parceiros', mockArticlesParceiros)
+    const index = list.findIndex((a: any) => a.id === art.id)
+    if (index >= 0) {
+      list[index] = art
     } else {
-      const list = getLocalData('ecologica_articles_parceiros', mockArticlesParceiros)
-      const index = list.findIndex(a => a.id === art.id)
-      if (index >= 0) {
-        list[index] = art
-      } else {
-        list.unshift(art)
-      }
-      setLocalData('ecologica_articles_parceiros', list)
+      list.unshift(art)
     }
+    await kvSetUniversal('articles_parceiros', list)
     return art
   },
 
   async deleteArticleParceiro(id: string): Promise<void> {
-    if (supabase) {
-      await supabase.from('noticias_parceiras').delete().eq('id', id)
-    } else {
-      const list = getLocalData('ecologica_articles_parceiros', mockArticlesParceiros)
-      const filtered = list.filter(a => a.id !== id)
-      setLocalData('ecologica_articles_parceiros', filtered)
-    }
+    const list = await kvGetUniversal('articles_parceiros', mockArticlesParceiros)
+    const filtered = list.filter((a: any) => a.id !== id)
+    await kvSetUniversal('articles_parceiros', filtered)
   },
 
   // Patrocinadores
   async getPatrocinadores(): Promise<Patrocinador[]> {
-    if (supabase) {
-      const { data } = await supabase.from('patrocinadores').select('*').eq('ativo', true)
-      if (data) return data
-    }
-    return getLocalData('ecologica_patrocinadores', mockPatrocinadores)
+    return kvGetUniversal('patrocinadores', mockPatrocinadores)
   },
 
   async savePatrocinador(patrocinador: Patrocinador): Promise<Patrocinador> {
-    if (supabase) {
-      await supabase.from('patrocinadores').upsert([patrocinador])
+    const list = await kvGetUniversal('patrocinadores', mockPatrocinadores)
+    const index = list.findIndex((p: any) => p.id === patrocinador.id)
+    if (index >= 0) {
+      list[index] = patrocinador
     } else {
-      const list = getLocalData('ecologica_patrocinadores', mockPatrocinadores)
-      const index = list.findIndex(p => p.id === patrocinador.id)
-      if (index >= 0) {
-        list[index] = patrocinador
-      } else {
-        list.push(patrocinador)
-      }
-      setLocalData('ecologica_patrocinadores', list)
+      list.push(patrocinador)
     }
+    await kvSetUniversal('patrocinadores', list)
     return patrocinador
   },
 
   async deletePatrocinador(id: string): Promise<void> {
-    if (supabase) {
-      await supabase.from('patrocinadores').delete().eq('id', id)
-    } else {
-      const list = getLocalData('ecologica_patrocinadores', mockPatrocinadores)
-      const filtered = list.filter(p => p.id !== id)
-      setLocalData('ecologica_patrocinadores', filtered)
-    }
+    const list = await kvGetUniversal('patrocinadores', mockPatrocinadores)
+    const filtered = list.filter((p: any) => p.id !== id)
+    await kvSetUniversal('patrocinadores', filtered)
   },
 
   // Banners
   async getBanners(): Promise<Banner[]> {
-    if (supabase) {
-      const { data } = await supabase.from('banners').select('*, patrocinadores(*)').eq('ativo', true)
-      if (data) {
-        return data.map(b => ({
-          ...b,
-          patrocinador: b.patrocinadores
-        }))
-      }
-    }
-    const localBanners = getLocalData('ecologica_banners', mockBanners)
-    const localPatrocinadores = getLocalData('ecologica_patrocinadores', mockPatrocinadores)
-    return localBanners.map(b => ({
+    const localBanners = await kvGetUniversal('banners', mockBanners)
+    const localPatrocinadores = await this.getPatrocinadores()
+    return localBanners.map((b: any) => ({
       ...b,
-      patrocinador: localPatrocinadores.find(p => p.id === b.patrocinador_id)
+      patrocinador: localPatrocinadores.find((p: any) => p.id === b.patrocinador_id)
     }))
   },
 
   async saveBanner(banner: Banner): Promise<Banner> {
-    if (supabase) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { patrocinador, ...rest } = banner
-      await supabase.from('banners').upsert([rest])
+    const list = await kvGetUniversal('banners', mockBanners)
+    const index = list.findIndex((b: any) => b.id === banner.id)
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { patrocinador, ...cleanBanner } = banner
+    if (index >= 0) {
+      list[index] = cleanBanner
     } else {
-      const list = getLocalData('ecologica_banners', mockBanners)
-      const index = list.findIndex(b => b.id === banner.id)
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { patrocinador, ...cleanBanner } = banner
-      if (index >= 0) {
-        list[index] = cleanBanner
-      } else {
-        list.push(cleanBanner)
-      }
-      setLocalData('ecologica_banners', list)
+      list.push(cleanBanner)
     }
+    await kvSetUniversal('banners', list)
     return banner
   },
 
   async deleteBanner(id: string): Promise<void> {
-    if (supabase) {
-      await supabase.from('banners').delete().eq('id', id)
-    } else {
-      const list = getLocalData('ecologica_banners', mockBanners)
-      const filtered = list.filter(b => b.id !== id)
-      setLocalData('ecologica_banners', filtered)
-    }
+    const list = await kvGetUniversal('banners', mockBanners)
+    const filtered = list.filter((b: any) => b.id !== id)
+    await kvSetUniversal('banners', filtered)
   },
 
   // Backup & Import/Export
@@ -670,69 +558,34 @@ export const db = {
 
   // Eventos
   async getEventos(): Promise<Evento[]> {
-    if (supabase) {
-      const { data } = await supabase.from('eventos').select('*, fotos_evento(*)')
-      if (data) {
-        return data.map(e => ({
-          ...e,
-          fotos: e.fotos_evento?.map((f: { foto_url: string }) => f.foto_url) || []
-        }))
-      }
-    }
-    return getLocalData('ecologica_eventos', mockEventos)
+    return kvGetUniversal('eventos', mockEventos)
   },
 
   async saveEvento(evento: Evento, novasFotos?: string[]): Promise<Evento> {
-    if (supabase) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { fotos, ...rest } = evento
-      await supabase.from('eventos').upsert([rest])
-      if (novasFotos && novasFotos.length > 0) {
-        await supabase.from('fotos_evento').delete().eq('evento_id', evento.id)
-        await supabase.from('fotos_evento').insert(
-          novasFotos.map(url => ({
-            evento_id: evento.id,
-            foto_url: url
-          }))
-        )
-      }
-    } else {
-      const list = getLocalData('ecologica_eventos', mockEventos)
-      const index = list.findIndex(e => e.id === evento.id)
-      const cleanEvento = {
-        ...evento,
-        fotos: novasFotos || evento.fotos || []
-      }
-      if (index >= 0) {
-        list[index] = cleanEvento
-      } else {
-        list.push(cleanEvento)
-      }
-      setLocalData('ecologica_eventos', list)
-    }
-    return {
+    const list = await kvGetUniversal('eventos', mockEventos)
+    const index = list.findIndex((e: any) => e.id === evento.id)
+    const cleanEvento = {
       ...evento,
       fotos: novasFotos || evento.fotos || []
     }
+    if (index >= 0) {
+      list[index] = cleanEvento
+    } else {
+      list.push(cleanEvento)
+    }
+    await kvSetUniversal('eventos', list)
+    return cleanEvento
   },
 
   async deleteEvento(id: string): Promise<void> {
-    if (supabase) {
-      await supabase.from('eventos').delete().eq('id', id)
-    } else {
-      const list = getLocalData('ecologica_eventos', mockEventos)
-      const filtered = list.filter(e => e.id !== id)
-      setLocalData('ecologica_eventos', filtered)
-    }
+    const list = await kvGetUniversal('eventos', mockEventos)
+    const filtered = list.filter((e: any) => e.id !== id)
+    await kvSetUniversal('eventos', filtered)
   },
 
   // Chat
   async getChatMessages(): Promise<MensagemChat[]> {
-    if (supabase) {
-      const { data } = await supabase.from('mensagens_chat').select('*').eq('ativo', true).order('created_at', { ascending: true })
-      if (data) return data
-    }
-    return runtimeMessages
+    return kvGetUniversal('messages', runtimeMessages)
   },
 
   async sendChatMessage(msg: Omit<MensagemChat, 'id' | 'criado_em'>): Promise<MensagemChat> {
@@ -741,31 +594,15 @@ export const db = {
       ...msg,
       criado_em: new Date().toISOString()
     }
-    
-    if (supabase) {
-      await supabase.from('mensagens_chat').insert([{
-        apelido: msg.apelido,
-        cidade: msg.cidade,
-        mensagem: msg.mensagem,
-        destacado: msg.destacado,
-        ip_usuario: '127.0.0.1' // In actual code we resolve user IP or hash
-      }])
-    } else {
-      runtimeMessages.push(novaMsg)
-      if (runtimeMessages.length > 50) {
-        runtimeMessages.shift()
-      }
-    }
+    const list = await kvGetUniversal('messages', runtimeMessages)
+    list.push(novaMsg)
+    await kvSetUniversal('messages', list.slice(-100))
     return novaMsg
   },
 
   // Pedidos
   async getPedidos(): Promise<PedidoMusica[]> {
-    if (supabase) {
-      const { data } = await supabase.from('pedidos_musica').select('*').order('criado_em', { ascending: false })
-      if (data) return data
-    }
-    return runtimePedidos
+    return kvGetUniversal('pedidos', runtimePedidos)
   },
 
   async sendPedido(pedido: Omit<PedidoMusica, 'id' | 'lido' | 'criado_em'>): Promise<PedidoMusica> {
@@ -775,57 +612,27 @@ export const db = {
       lido: false,
       criado_em: new Date().toISOString()
     }
-
-    if (supabase) {
-      await supabase.from('pedidos_musica').insert([pedido])
-    } else {
-      runtimePedidos.unshift(novoPedido)
-      if (runtimePedidos.length > 100) {
-        runtimePedidos.pop()
-      }
-    }
+    const list = await kvGetUniversal('pedidos', runtimePedidos)
+    list.unshift(novoPedido)
+    await kvSetUniversal('pedidos', list.slice(0, 100))
     return novoPedido
   },
 
   // Histórico de Músicas
-  async getHistoricoMusicas() {
-    if (supabase) {
-      const { data } = await supabase.from('historico_musicas').select('*').order('tocado_em', { ascending: false }).limit(20)
-      if (data) return data
-    }
-    return mockHistoricoMusicas
+  async getHistoricoMusicas(): Promise<typeof mockHistoricoMusicas> {
+    return kvGetUniversal('historico', mockHistoricoMusicas)
   },
 
   // Banner metrics (clicks & impressions)
   async registrarClickBanner(bannerId: string) {
-    if (supabase) {
-      const dataHoje = new Date().toISOString().split('T')[0]
-      const { error } = await supabase.rpc('incrementar_click_banner', { banner_id: bannerId, data_dia: dataHoje })
-      if (error) {
-        await supabase.from('metricas_banners_diarias').upsert({
-          banner_id: bannerId,
-          data: dataHoje,
-          cliques: 1,
-          impressoes: 1
-        }, { onConflict: 'banner_id,data' })
-      }
-    } else {
-      const clicks = getLocalData<Record<string, number>>('ecologica_banner_clicks', {})
-      clicks[bannerId] = (clicks[bannerId] || 0) + 1
-      setLocalData('ecologica_banner_clicks', clicks)
-    }
+    const clicks = await kvGetUniversal('clicks_banner_' + bannerId, 0)
+    await kvSetUniversal('clicks_banner_' + bannerId, clicks + 1)
     console.log(`Clique registrado para banner ${bannerId}`)
   },
 
   async registrarImpressaoBanner(bannerId: string) {
-    if (supabase) {
-      const dataHoje = new Date().toISOString().split('T')[0]
-      await supabase.rpc('incrementar_impressao_banner', { banner_id: bannerId, data_dia: dataHoje })
-    } else {
-      const impressions = getLocalData<Record<string, number>>('ecologica_banner_impressions', {})
-      impressions[bannerId] = (impressions[bannerId] || 0) + 1
-      setLocalData('ecologica_banner_impressions', impressions)
-    }
+    const impressions = await kvGetUniversal('impressions_banner_' + bannerId, 0)
+    await kvSetUniversal('impressions_banner_' + bannerId, impressions + 1)
     console.log(`Impressão registrada para banner ${bannerId}`)
   },
 
@@ -842,7 +649,7 @@ export const db = {
 
 const mockConfig = {
   streaming_principal: 'https://server06.srvsh.com.br:7440/',
-  streaming_reserva: 'https://server06.srvsh.com.br:7440/stream', // contingency backup stream
+  streaming_reserva: 'https://server06.srvsh.com.br:7440/stream',
   whatsapp_numero: '5532999999999',
   whatsapp_mensagem_padrao: 'Olá! Estou ouvindo a Ecológica FM de São João del-Rei e gostaria de mandar um recado!',
   ga_id: 'G-XXXXXX',
@@ -861,7 +668,7 @@ const mockConfig = {
   site_youtube: 'https://youtube.com',
   logo_url: '',
   sobre_titulo: 'Sobre a Ecológica FM 98,7',
-  sobre_descricao: 'A Rádio Ecológica FM 98,7 é uma das emissoras mais queridas e tradicionais de São João del-Rei, Minas Gerais. Nascida no final da década de 1990 a partir da fusão da antiga Rádio Ambiental FM com outros projetos comunitários locais, consolidou sua outorga definitiva de funcionamento no ano de 1999.\n\nDesde então, a rádio se dedica a levar informação de utilidade pública, valorização do patrimônio histórico local, cidadania e entretenimento de alto nível para toda a comunidade. Conhecida carinhosamente como "A Rádio dos Grandes Clássicos", nossa programação musical foca no resgate das canções flashback nacionais e internacionais que marcaram gerações (décadas de 70, 80, 90 e anos 2000), atendendo a um público adulto exigente e qualificado.',
+  sobre_descricao: 'A Rádio Ecológica FM 98,7 é uma das emissoras mais queridas e tradicionais de São João del-Rei, Minas Gerais. Nascida no final da década de 1990 a partir da fusão da antiga Rádio Ambiental FM com outros projetos comunitários locais, consolidou sua outorga definitiva de funcionamento no ano de 1999.\n\nDesde então, a rádio se dedica a levar informação de utilidade pública, valorização do patrimônio histórico local, cidadania e entertainment de alto nível para toda a comunidade. Conhecida carinhosamente como "A Rádio dos Grandes Clássicos", nossa programação musical foca no resgate das canções flashback nacionais e internacionais que marcaram gerações (décadas de 70, 80, 90 e anos 2000), atendendo a um público adulto exigente e qualificado.',
   missao_texto: 'Promover a conscientização ambiental, valorizar o patrimônio de São João del-Rei e unir as famílias por meio de músicas clássicas selecionadas e jornalismo ético.',
   valores_texto: 'Respeito ao meio ambiente, preservação histórica, honestidade informativa, cidadania, sustentabilidade e carinho no relacionamento com nossos ouvintes.',
   alcance_texto: 'Operando na frequência de 98.7 MHz com antena transmissora de alta qualidade, cobrindo São João del-Rei, Santa Cruz de Minas, Tiradentes e áreas vizinhas.'

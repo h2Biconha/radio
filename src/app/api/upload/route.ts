@@ -1,14 +1,7 @@
 import { NextResponse } from 'next/server'
 import fs from 'fs'
 import path from 'path'
-import { createClient } from '@supabase/supabase-js'
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
-
-const supabase = (supabaseUrl && supabaseAnonKey)
-  ? createClient(supabaseUrl, supabaseAnonKey)
-  : null
+import { put } from '@vercel/blob'
 
 export async function POST(request: Request) {
   try {
@@ -26,27 +19,16 @@ export async function POST(request: Request) {
     const baseName = path.basename(file.name, ext).replace(/[^a-zA-Z0-9]/g, '_')
     const fileName = `${baseName}_${Date.now()}${ext}`
 
-    // 1. Try Supabase Storage first if configured
-    if (supabase) {
+    // 1. Try Vercel Blob if configured (connected online on Vercel)
+    if (process.env.BLOB_READ_WRITE_TOKEN) {
       try {
-        const { data, error } = await supabase.storage
-          .from('uploads')
-          .upload(fileName, buffer, {
-            contentType: file.type || 'image/png',
-            upsert: true
-          })
-
-        if (!error && data) {
-          const { data: { publicUrl } } = supabase.storage
-            .from('uploads')
-            .getPublicUrl(fileName)
-          
-          return NextResponse.json({ url: publicUrl })
-        } else {
-          console.warn('Supabase upload warning (falling back to local):', error)
-        }
+        const blob = await put(fileName, buffer, {
+          access: 'public',
+          contentType: file.type || 'image/png'
+        })
+        return NextResponse.json({ url: blob.url })
       } catch (err) {
-        console.error('Supabase upload failed:', err)
+        console.error('Falha no upload para Vercel Blob:', err)
       }
     }
 
