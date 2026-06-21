@@ -9,7 +9,7 @@ import {
   History, 
   X
 } from 'lucide-react'
-import { db } from '@/lib/db'
+import { db, GradeProgramacao } from '@/lib/db'
 
 interface PlayerHistoryItem {
   id: string
@@ -22,6 +22,40 @@ interface PlayerHistoryItem {
 // Pure helper function defined outside the React component to avoid purity/impure-function lint warnings
 const getStreamUrlWithCacheBust = (baseStreamUrl: string): string => {
   return `${baseStreamUrl}?cb=${Date.now()}`
+}
+
+// Helper to determine the currently active program based on schedule and system time
+const getActiveProgram = (grade: GradeProgramacao[]): GradeProgramacao | null => {
+  if (!grade || grade.length === 0) return null
+
+  const now = new Date()
+  const currentDay = now.getDay() // 0 = Sunday, 1 = Monday, etc.
+  
+  // Format current local time as "HH:MM"
+  const currentHours = now.getHours().toString().padStart(2, '0')
+  const currentMinutes = now.getMinutes().toString().padStart(2, '0')
+  const currentTimeStr = `${currentHours}:${currentMinutes}`
+
+  // Filter programs for today
+  const todaysPrograms = grade.filter(g => g.dia_semana === currentDay)
+
+  for (const prog of todaysPrograms) {
+    const { hora_inicio, hora_fim } = prog
+    
+    // Lexicographical comparison for HH:MM strings
+    if (hora_inicio <= hora_fim) {
+      if (currentTimeStr >= hora_inicio && currentTimeStr < hora_fim) {
+        return prog
+      }
+    } else {
+      // Overnight program
+      if (currentTimeStr >= hora_inicio || currentTimeStr < hora_fim) {
+        return prog
+      }
+    }
+  }
+
+  return null
 }
 
 export default function Player() {
@@ -47,12 +81,15 @@ export default function Player() {
   })
   const [logoUrl, setLogoUrl] = useState('/logo-radio.png')
   
+  const [grade, setGrade] = useState<GradeProgramacao[]>([])
+  const [timeTick, setTimeTick] = useState(Date.now())
+  
   const audioRef = useRef<HTMLAudioElement | null>(null)
   
   const [streamPrincipal, setStreamPrincipal] = useState('https://server06.srvsh.com.br:7440/;')
   const [streamReserva, setStreamReserva] = useState('https://server06.srvsh.com.br:7440/;')
 
-  // Load stream URLs and logo from database config
+  // Load stream URLs, logo, and weekly grade from database config
   useEffect(() => {
     db.getConfig().then(cfg => {
       const main = cfg.streaming_principal.endsWith(';') ? cfg.streaming_principal : cfg.streaming_principal + ';'
@@ -75,6 +112,16 @@ export default function Player() {
         })
       }
     })
+
+    db.getGrade().then(setGrade).catch(err => console.error('Erro ao carregar grade no Player:', err))
+  }, [])
+
+  // Periodically tick every 10 seconds to update active program name dynamically
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTimeTick(Date.now())
+    }, 10000)
+    return () => clearInterval(interval)
   }, [])
 
   // Poll Spotify configuration from DB every 4 seconds to sync real-time metadata changes
@@ -128,6 +175,18 @@ export default function Player() {
       titleLower === 'carregando...'
 
     if (isGenericLive) {
+      const activeProg = getActiveProgram(grade)
+      if (activeProg && activeProg.programa) {
+        return {
+          title: activeProg.programa.nome,
+          artist: activeProg.programa.locutor?.nome ? `com ${activeProg.programa.locutor.nome}` : 'Ecológica FM 98.7',
+          coverUrl: activeProg.programa.foto_url || logoUrl,
+          isLive: false,
+          isSpotify: false,
+          spotifyId: ''
+        }
+      }
+
       return {
         title: 'Programação Gravada',
         artist: 'Ecológica FM 98.7',
@@ -146,7 +205,7 @@ export default function Player() {
       isSpotify: false,
       spotifyId: ''
     }
-  }, [spotifyActive, spotifyTrack, currentTrack, logoUrl])
+  }, [spotifyActive, spotifyTrack, currentTrack, logoUrl, grade, timeTick])
 
   // Fetch Metadata & Last Played History
   useEffect(() => {
