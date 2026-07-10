@@ -101,551 +101,421 @@ export interface MensagemChat {
   criado_em: string
 }
 
-export const supabase = null // Supabase completely deactivated
+import { supabase as clientSupabase } from './supabaseClient'
+export const supabase = clientSupabase
 
-const mockLocutores: Locutor[] = [
-  { id: 'l1', nome: 'Valdir Gomes', bio: 'Radialista com mais de 30 anos de carreira no Campo das Vertentes. Apaixonado por jornalismo comunitário e flashbacks.', foto_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200&h=200' },
-  { id: 'l2', nome: 'Bebeto', bio: 'Cronista esportivo com análises táticas e muita descontração sobre o futebol mineiro e nacional.', foto_url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=200&h=200' },
-  { id: 'l3', nome: 'Miguel', bio: 'Jovem talento cobrindo a cena esportiva regional, acompanhando os atletas de São João del-Rei.', foto_url: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&q=80&w=200&h=200' },
-  { id: 'l4', nome: 'Carlinho', bio: 'O locutor da noite! Traz alegria, recados e muito carinho para os ouvintes nos bairros.', foto_url: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&q=80&w=200&h=200' }
-]
-
-const mockProgramas: Programa[] = [
-  { id: 'p1', nome: 'Programa Valdir Gomes', descricao: 'Notícias locais, nacionais, entrevistas e clássicos que marcaram gerações.', locutor_id: 'l1', foto_url: 'https://images.unsplash.com/photo-1585699324551-f6c309eed262?auto=format&fit=crop&q=80&w=500', locutor: mockLocutores[0] },
-  { id: 'p2', nome: 'Tabelinha Infernal', descricao: 'Análise ácida, gols da rodada, placar nacional e tudo sobre futebol.', locutor_id: 'l2', foto_url: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=500', locutor: mockLocutores[1] },
-  { id: 'p3', nome: 'Esporte Local', descricao: 'Campeonatos de futebol amador, ciclismo, corrida e as promessas das Vertentes.', locutor_id: 'l3', foto_url: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&q=80&w=500', locutor: mockLocutores[2] },
-  { id: 'p4', nome: 'Show dos Bairros', descricao: 'Grande participação popular com recados, ofertas, abraços e músicas românticas.', locutor_id: 'l4', foto_url: 'https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&q=80&w=500', locutor: mockLocutores[3] },
-  { id: 'p5', nome: 'Conexão Rap', descricao: 'Cultura hip-hop, grandes sucessos nacionais/internacionais e recados do sabadão.', locutor_id: 'l4', foto_url: 'https://images.unsplash.com/photo-1484755560695-a4c7300c5c29?auto=format&fit=crop&q=80&w=500', locutor: mockLocutores[3] },
-  { id: 'p6', nome: 'Programa Espírita', descricao: 'Mensagens de fé, reflexões doutrinárias e preces para acalmar a alma no fim de tarde.', locutor_id: 'l1', foto_url: 'https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?auto=format&fit=crop&q=80&w=500', locutor: mockLocutores[0] }
-]
-
-const mockGrade: GradeProgramacao[] = [
-  ...[1, 2, 3, 4, 5].flatMap(dia => [
-    { id: `g-valdir-${dia}`, programa_id: 'p1', dia_semana: dia, hora_inicio: '09:00', hora_fim: '11:00', programa: mockProgramas[0] },
-    { id: `g-tabela-${dia}`, programa_id: 'p2', dia_semana: dia, hora_inicio: '11:00', hora_fim: '11:30', programa: mockProgramas[1] },
-    { id: `g-esporte-${dia}`, programa_id: 'p3', dia_semana: dia, hora_inicio: '16:30', hora_fim: '17:00', programa: mockProgramas[2] },
-    { id: `g-show-${dia}`, programa_id: 'p4', dia_semana: dia, hora_inicio: '20:00', hora_fim: '23:00', programa: mockProgramas[3] }
-  ]),
-  { id: 'g-rap-6', programa_id: 'p5', dia_semana: 6, hora_inicio: '14:00', hora_fim: '16:00', programa: mockProgramas[4] },
-  { id: 'g-espirita-6', programa_id: 'p6', dia_semana: 6, hora_inicio: '16:00', hora_fim: '17:00', programa: mockProgramas[5] }
-]
-
-const mockNoticias: Noticia[] = [
-  {
-    id: 'n1',
-    titulo: 'Prefeitura de São João del-Rei anuncia obras de revitalização no centro histórico',
-    subtitulo: 'As obras visam calçamentos ecológicos e restauração de fachadas coloniais.',
-    conteudo: 'A Prefeitura Municipal de São João del-Rei detalhou nesta manhã o plano de revitalização do Centro Histórico. As intervenções incluirão a recolocação de pedras de pé-de-moleque, melhorias na iluminação pública utilizando tecnologia LED sustentável e apoio financeiro para restauração de residências históricas. As obras devem começar no próximo mês e durarão cerca de 180 dias. O comércio local terá horários adaptados para minimizar impactos nas vendas.',
-    categoria: 'São João del-Rei',
-    tags: ['centro', 'obras', 'história'],
-    imagem_destaque: 'https://images.unsplash.com/photo-1569336415962-a4bd9f69cd83?auto=format&fit=crop&q=80&w=800',
-    is_destaque: true,
-    is_urgente: false,
-    visualizacoes: 1245,
-    slug: 'obras-revitalizacao-centro-historico',
-    publicado_em: new Date(Date.now() - 3600000 * 2).toISOString()
-  },
-  {
-    id: 'n2',
-    titulo: 'ALERTA: Chuvas fortes causam pontos de alagamento na Avenida Leite de Castro',
-    subtitulo: 'Defesa Civil orienta motoristas a evitarem a região próxima ao pontilhão.',
-    conteudo: 'A forte chuva que caiu no início da tarde provocou retenção de água e alagamentos parciais na Avenida Leite de Castro. A Defesa Civil de São João del-Rei está em alerta máximo. Diversos veículos desviaram pela Avenida 31 de Março. Não há registro de feridos até o momento. A previsão é de mais chuvas isoladas no final do dia. Evite passar por áreas baixas da cidade.',
-    categoria: 'Região do Campo das Vertentes',
-    tags: ['chuva', 'alagamento', 'alerta'],
-    imagem_destaque: 'https://images.unsplash.com/photo-1534274988757-a28bf1a57c17?auto=format&fit=crop&q=80&w=800',
-    is_destaque: false,
-    is_urgente: true,
-    visualizacoes: 3450,
-    slug: 'alerta-chuvas-fortes-alagamentos-sao-joao',
-    publicado_em: new Date(Date.now() - 3600000).toISOString()
-  },
-  {
-    id: 'n3',
-    titulo: 'Projeto Ecológico planta mais de 500 mudas nativas nas margens do Rio das Mortes',
-    subtitulo: 'Ação contou com a participação de voluntários locais e estudantes universitários.',
-    conteudo: 'No último sábado, a ONG local Vertente Viva, em parceria com a Rádio Ecológica FM, promoveu o plantio coletivo de 520 mudas de árvores nativas da Mata Atlântica e Cerrado às margens do Rio das Mortes. A iniciativa tem como objetivo recuperar a mata ciliar, conter a erosão do solo e melhorar o microclima local. O evento faz parte das comemorações ambientais promovidas no município. Novas rodadas de plantios estão agendadas para o próximo trimestre.',
-    categoria: 'Meio Ambiente',
-    tags: ['meio ambiente', 'rio das mortes', 'sustentabilidade'],
-    imagem_destaque: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&q=80&w=800',
-    is_destaque: false,
-    is_urgente: false,
-    visualizacoes: 678,
-    slug: 'projeto-ecologico-plantio-rio-das-mortes',
-    publicado_em: new Date(Date.now() - 3600000 * 24).toISOString()
-  },
-  {
-    id: 'n4',
-    titulo: 'Athletic Club inicia preparação para a disputa da Série C do Campeonato Brasileiro',
-    subtitulo: 'Esquadrão de Aço busca reforçar o elenco com jogadores experientes.',
-    conteudo: 'O Athletic Club, orgulho de São João del-Rei, iniciou hoje a pré-temporada visando a Série C do Brasileirão. Sob comando do técnico, a equipe fez treinos físicos leves no CT. A diretoria informou que está em negociação com três novos reforços para os setores defensivo e de meio-campo. A torcida organizada promete grande festa no primeiro jogo em casa na Arena Unimed.',
-    categoria: 'Esportes',
-    tags: ['athletic', 'futebol', 'sao joao'],
-    imagem_destaque: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=800',
-    is_destaque: false,
-    is_urgente: false,
-    visualizacoes: 980,
-    slug: 'athletic-club-preparacao-serie-c',
-    publicado_em: new Date(Date.now() - 3600000 * 30).toISOString()
-  }
-]
-
-const mockPatrocinadores: Patrocinador[] = [
-  { id: 's1', nome: 'Supermercado Bergão', logo_url: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=150&h=150', descricao: 'O maior supermercado de São João del-Rei, com preços baixos e compromisso social.', site_link: 'https://google.com', ativo: true },
-  { id: 's2', nome: 'Farmácia Aliança', logo_url: 'https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&q=80&w=150&h=150', descricao: 'Sua saúde em boas mãos há mais de 40 anos no Campo das Vertentes.', site_link: 'https://google.com', ativo: true },
-  { id: 's3', nome: 'Vertente Solar', logo_url: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=150&h=150', descricao: 'Energia limpa, economia e tecnologia sustentável para sua empresa ou residência.', site_link: 'https://google.com', ativo: true }
-]
-
-const mockBanners: Banner[] = [
-  { id: 'b1', patrocinador_id: 's1', tipo: 'topo_cabecalho', imagem_url: 'https://images.unsplash.com/photo-1608686207856-001b95cf60ca?auto=format&fit=crop&q=80&w=1200&h=200', link_destino: 'https://google.com', ativo: true, patrocinador: mockPatrocinadores[0] },
-  { id: 'b2', patrocinador_id: 's3', tipo: 'entre_player_noticias', imagem_url: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&q=80&w=1200&h=250', link_destino: 'https://google.com', ativo: true, patrocinador: mockPatrocinadores[2] },
-  { id: 'b3', patrocinador_id: 's2', tipo: 'entre_noticias', imagem_url: 'https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&q=80&w=1200&h=200', link_destino: 'https://google.com', ativo: true, patrocinador: mockPatrocinadores[1] },
-  { id: 'b4', patrocinador_id: 's1', tipo: 'lateral_noticias', imagem_url: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=300&h=250', link_destino: 'https://google.com', ativo: true, patrocinador: mockPatrocinadores[0] }
-]
-
-const mockArticlesParceiros: ArticleParceiro[] = [
-  {
-    id: 'ap1',
-    titulo: 'Nova linha de ônibus intermunicipal ligando São João del-Rei e Tiradentes entra em operação',
-    jornal: 'Gazeta de São João del-Rei',
-    url: 'https://gazetadesaojoao.com.br',
-    foto_url: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&q=80&w=400',
-    publicado_em: new Date(Date.now() - 3600000 * 5).toISOString(),
-    resumo: 'A linha contará com novos veículos equipados com acessibilidade e ar condicionado. A tarifa social foi mantida.'
-  },
-  {
-    id: 'ap2',
-    titulo: 'Inscrições abertas para o Festival Gastronômico de Tiradentes de 2026',
-    jornal: 'G1 Campo das Vertentes',
-    url: 'https://g1.globo.com/mg/zona-da-mata',
-    foto_url: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&q=80&w=400',
-    publicado_em: new Date(Date.now() - 3600000 * 18).toISOString(),
-    resumo: 'Chefes de renome nacional e internacional confirmam presença na edição deste ano, que promete focar em sustentabilidade gastronômica.'
-  },
-  {
-    id: 'ap3',
-    titulo: 'UFSJ abre processo seletivo simplificado para contratação de professores substitutos',
-    jornal: 'Folha de São João',
-    url: 'https://google.com',
-    foto_url: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&q=80&w=400',
-    publicado_em: new Date(Date.now() - 3600000 * 36).toISOString(),
-    resumo: 'Vagas são destinadas a diversas áreas do conhecimento nas unidades de São João del-Rei e Ouro Branco.'
-  }
-]
-
-const mockEventos: Evento[] = [
-  {
-    id: 'e1',
-    titulo: 'Exposição de Arte Colonial e Barroca',
-    descricao: 'Cobertura fotográfica da exposição de arte sacra restaurada no museu municipal.',
-    data_evento: '2026-06-10',
-    categoria: 'Cultural',
-    foto_capa: 'https://images.unsplash.com/photo-1569336415962-a4bd9f69cd83?auto=format&fit=crop&q=80&w=800',
-    fotos: [
-      'https://images.unsplash.com/photo-1569336415962-a4bd9f69cd83?auto=format&fit=crop&q=80&w=600',
-      'https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?auto=format&fit=crop&q=80&w=600',
-      'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&q=80&w=600'
-    ]
-  }
-]
-
-const runtimeMessages: MensagemChat[] = [
-  { id: 'm1', apelido: 'Antônio', cidade: 'São João del-Rei', mensagem: 'Melhor rádio da região! Toca um flashback da banda Queen para nós.', destacado: false, criado_em: new Date(Date.now() - 600000).toISOString() },
-  { id: 'm2', apelido: 'Maria Eduarda', cidade: 'Tiradentes', mensagem: 'Programa do Valdir é muito informativo! Ouvindo aqui do trabalho.', destacado: true, criado_em: new Date(Date.now() - 300000).toISOString() }
-]
-
-const runtimePedidos: PedidoMusica[] = [
-  { id: 'p_m1', nome_ouvinte: 'João Silva', cidade: 'São João del-Rei', musica: 'Hotel California', artista: 'Eagles', dedicatoria: 'Para minha esposa Maria, ouvindo a Ecológica!', lido: false, criado_em: new Date(Date.now() - 1200000).toISOString() }
-]
-
-const mockHistoricoMusicas = [
-  { id: 'h1', titulo: 'Take On Me', artista: 'A-ha', capa_url: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&q=80&w=150', tocado_em: new Date(Date.now() - 300000).toISOString() },
-  { id: 'h2', titulo: 'Billie Jean', artista: 'Michael Jackson', capa_url: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&q=80&w=150', tocado_em: new Date(Date.now() - 600000).toISOString() },
-  { id: 'h3', titulo: 'Hotel California', artista: 'Eagles', capa_url: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&q=80&w=150', tocado_em: new Date(Date.now() - 900000).toISOString() }
-]
-
-const getLocalData = <T>(key: string, defaultValue: T): T => {
-  if (typeof window === 'undefined') return defaultValue
-  try {
-    const item = localStorage.getItem(key)
-    if (item) return JSON.parse(item)
-    localStorage.setItem(key, JSON.stringify(defaultValue))
-    return defaultValue
-  } catch (err) {
-    console.error(`Error reading localStorage key ${key}:`, err)
-    return defaultValue
-  }
+const metricsCache = {
+  clicks: new Map<string, number>(),
+  impressions: new Map<string, number>()
 }
 
-const setLocalData = (key: string, value: unknown): void => {
-  if (typeof window === 'undefined') return
-  try {
-    localStorage.setItem(key, JSON.stringify(value))
-  } catch (err) {
-    console.error(`Error writing localStorage key ${key}:`, err)
-  }
-}
-
-const isServer = typeof window === 'undefined'
-
-// Universal KV Get
-async function kvGetUniversal(key: string, defaultValue: any): Promise<any> {
-  if (isServer) {
-    const { kvGet } = require('./kv')
-    const val = await kvGet(key)
-    return val !== null ? val : defaultValue
-  } else {
-    try {
-      const res = await fetch('/api/db', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'get', key })
-      })
-      if (!res.ok) throw new Error()
-      const json = await res.json()
-      return json.data !== null ? json.data : defaultValue
-    } catch {
-      return getLocalData('ecologica_' + key, defaultValue)
-    }
-  }
-}
-
-// Universal KV Set
-async function kvSetUniversal(key: string, value: any): Promise<void> {
-  if (isServer) {
-    const { kvSet } = require('./kv')
-    await kvSet(key, value)
-  } else {
-    try {
-      await fetch('/api/db', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'set', key, value })
-      })
-    } catch {
-      setLocalData('ecologica_' + key, value)
-    }
-  }
+const clientCache: Record<string, any> = {
+  config: null,
+  locutores: [],
+  programas: [],
+  grade: [],
+  noticias: [],
+  patrocinadores: [],
+  banners: [],
+  eventos: [],
+  articles_parceiros: []
 }
 
 // --- DB CLIENT HELPER API ---
 export const db = {
   // Configurações
   async getConfig(): Promise<typeof mockConfig> {
-    return kvGetUniversal('config', mockConfig)
+    const res = await fetch('/api/config')
+    if (!res.ok) throw new Error('Falha ao obter configurações')
+    const json = await res.json()
+    clientCache.config = json.data
+    return json.data
   },
 
   async saveConfig(config: typeof mockConfig): Promise<typeof mockConfig> {
-    await kvSetUniversal('config', config)
+    const res = await fetch('/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config)
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao salvar configurações')
+    }
+    clientCache.config = config
     return config
   },
 
   // Locutores
   async getLocutores(): Promise<Locutor[]> {
-    return kvGetUniversal('locutores', mockLocutores)
+    const res = await fetch('/api/locutores')
+    if (!res.ok) throw new Error('Falha ao obter locutores')
+    const json = await res.json()
+    clientCache.locutores = json.data
+    return json.data
   },
 
   async saveLocutor(locutor: Locutor): Promise<Locutor> {
-    const list = await kvGetUniversal('locutores', mockLocutores)
-    const index = list.findIndex((l: any) => l.id === locutor.id)
-    if (index >= 0) {
-      list[index] = locutor
-    } else {
-      list.push(locutor)
+    const res = await fetch('/api/locutores', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(locutor)
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao salvar locutor')
     }
-    await kvSetUniversal('locutores', list)
     return locutor
   },
 
   async deleteLocutor(id: string): Promise<void> {
-    const list = await kvGetUniversal('locutores', mockLocutores)
-    const filtered = list.filter((l: any) => l.id !== id)
-    await kvSetUniversal('locutores', filtered)
+    const res = await fetch(`/api/locutores?id=${id}`, {
+      method: 'DELETE'
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao deletar locutor')
+    }
   },
 
   // Programas
   async getProgramas(): Promise<Programa[]> {
-    const list = await kvGetUniversal('programas', mockProgramas)
-    const locs = await this.getLocutores()
-    return list.map((p: any) => ({
-      ...p,
-      locutor: locs.find((l: any) => l.id === p.locutor_id)
-    }))
+    const res = await fetch('/api/programas')
+    if (!res.ok) throw new Error('Falha ao obter programas')
+    const json = await res.json()
+    clientCache.programas = json.data
+    return json.data
   },
 
   async savePrograma(programa: Programa): Promise<Programa> {
-    const list = await kvGetUniversal('programas', mockProgramas)
-    const index = list.findIndex((p: any) => p.id === programa.id)
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { locutor, ...rest } = programa
-    if (index >= 0) {
-      list[index] = rest
-    } else {
-      list.push(rest)
+    const res = await fetch('/api/programas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(programa)
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao salvar programa')
     }
-    await kvSetUniversal('programas', list)
     return programa
   },
 
   async deletePrograma(id: string): Promise<void> {
-    const list = await kvGetUniversal('programas', mockProgramas)
-    const filtered = list.filter((p: any) => p.id !== id)
-    await kvSetUniversal('programas', filtered)
+    const res = await fetch(`/api/programas?id=${id}`, {
+      method: 'DELETE'
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao deletar programa')
+    }
   },
 
   // Grade
   async getGrade(): Promise<GradeProgramacao[]> {
-    const list = await kvGetUniversal('grade', mockGrade)
-    const progs = await this.getProgramas()
-    return list.map((g: any) => ({
-      ...g,
-      programa: progs.find((p: any) => p.id === g.programa_id)
-    }))
+    const res = await fetch('/api/grade')
+    if (!res.ok) throw new Error('Falha ao obter grade')
+    const json = await res.json()
+    clientCache.grade = json.data
+    return json.data
   },
 
   async saveGrade(grade: GradeProgramacao): Promise<GradeProgramacao> {
-    const list = await kvGetUniversal('grade', mockGrade)
-    const index = list.findIndex((g: any) => g.id === grade.id)
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { programa, ...rest } = grade
-    if (index >= 0) {
-      list[index] = rest
-    } else {
-      list.push(rest)
+    const res = await fetch('/api/grade', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(grade)
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao salvar horário da grade')
     }
-    await kvSetUniversal('grade', list)
     return grade
   },
 
   async deleteGrade(id: string): Promise<void> {
-    const list = await kvGetUniversal('grade', mockGrade)
-    const filtered = list.filter((g: any) => g.id !== id)
-    await kvSetUniversal('grade', filtered)
+    const res = await fetch(`/api/grade?id=${id}`, {
+      method: 'DELETE'
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao deletar horário da grade')
+    }
   },
 
   // Noticias
   async getNoticias(): Promise<Noticia[]> {
-    return kvGetUniversal('noticias', mockNoticias)
+    const res = await fetch('/api/noticias')
+    if (!res.ok) throw new Error('Falha ao obter notícias')
+    const json = await res.json()
+    clientCache.noticias = json.data
+    return json.data
   },
 
   async saveNoticia(noticia: Noticia): Promise<Noticia> {
-    const list = await kvGetUniversal('noticias', mockNoticias)
-    const index = list.findIndex((n: any) => n.id === noticia.id)
-    if (index >= 0) {
-      list[index] = noticia
-    } else {
-      list.unshift(noticia)
+    const res = await fetch('/api/noticias', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(noticia)
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao salvar notícia')
     }
-    await kvSetUniversal('noticias', list)
     return noticia
   },
 
   async deleteNoticia(id: string): Promise<void> {
-    const list = await kvGetUniversal('noticias', mockNoticias)
-    const filtered = list.filter((n: any) => n.id !== id)
-    await kvSetUniversal('noticias', filtered)
+    const res = await fetch(`/api/noticias?id=${id}`, {
+      method: 'DELETE'
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao deletar notícia')
+    }
   },
 
   // Jornais parceiros
   async getArticlesParceiros(): Promise<ArticleParceiro[]> {
-    return kvGetUniversal('articles_parceiros', mockArticlesParceiros)
+    const res = await fetch('/api/parceiros')
+    if (!res.ok) throw new Error('Falha ao obter parceiros')
+    const json = await res.json()
+    clientCache.articles_parceiros = json.data
+    return json.data
   },
 
   async saveArticleParceiro(art: ArticleParceiro): Promise<ArticleParceiro> {
-    const list = await kvGetUniversal('articles_parceiros', mockArticlesParceiros)
-    const index = list.findIndex((a: any) => a.id === art.id)
-    if (index >= 0) {
-      list[index] = art
-    } else {
-      list.unshift(art)
+    const res = await fetch('/api/parceiros', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(art)
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao salvar artigo parceiro')
     }
-    await kvSetUniversal('articles_parceiros', list)
     return art
   },
 
   async deleteArticleParceiro(id: string): Promise<void> {
-    const list = await kvGetUniversal('articles_parceiros', mockArticlesParceiros)
-    const filtered = list.filter((a: any) => a.id !== id)
-    await kvSetUniversal('articles_parceiros', filtered)
+    const res = await fetch(`/api/parceiros?id=${id}`, {
+      method: 'DELETE'
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao deletar artigo parceiro')
+    }
   },
 
   // Patrocinadores
   async getPatrocinadores(): Promise<Patrocinador[]> {
-    return kvGetUniversal('patrocinadores', mockPatrocinadores)
+    const res = await fetch('/api/patrocinadores')
+    if (!res.ok) throw new Error('Falha ao obter patrocinadores')
+    const json = await res.json()
+    clientCache.patrocinadores = json.data
+    return json.data
   },
 
   async savePatrocinador(patrocinador: Patrocinador): Promise<Patrocinador> {
-    const list = await kvGetUniversal('patrocinadores', mockPatrocinadores)
-    const index = list.findIndex((p: any) => p.id === patrocinador.id)
-    if (index >= 0) {
-      list[index] = patrocinador
-    } else {
-      list.push(patrocinador)
+    const res = await fetch('/api/patrocinadores', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patrocinador)
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao salvar patrocinador')
     }
-    await kvSetUniversal('patrocinadores', list)
     return patrocinador
   },
 
   async deletePatrocinador(id: string): Promise<void> {
-    const list = await kvGetUniversal('patrocinadores', mockPatrocinadores)
-    const filtered = list.filter((p: any) => p.id !== id)
-    await kvSetUniversal('patrocinadores', filtered)
+    const res = await fetch(`/api/patrocinadores?id=${id}`, {
+      method: 'DELETE'
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao deletar patrocinador')
+    }
   },
 
   // Banners
   async getBanners(): Promise<Banner[]> {
-    const localBanners = await kvGetUniversal('banners', mockBanners)
-    const localPatrocinadores = await this.getPatrocinadores()
-    return localBanners.map((b: any) => ({
-      ...b,
-      patrocinador: localPatrocinadores.find((p: any) => p.id === b.patrocinador_id)
-    }))
+    const res = await fetch('/api/banners')
+    if (!res.ok) throw new Error('Falha ao obter banners')
+    const json = await res.json()
+    const list = json.data
+    clientCache.banners = list
+
+    // Preenche o cache de métricas com dados retornados do servidor
+    list.forEach((b: any) => {
+      metricsCache.clicks.set(b.id, b.clicks || 0)
+      metricsCache.impressions.set(b.id, b.impressions || 0)
+    })
+
+    return list
   },
 
   async saveBanner(banner: Banner): Promise<Banner> {
-    const list = await kvGetUniversal('banners', mockBanners)
-    const index = list.findIndex((b: any) => b.id === banner.id)
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { patrocinador, ...cleanBanner } = banner
-    if (index >= 0) {
-      list[index] = cleanBanner
-    } else {
-      list.push(cleanBanner)
+    const res = await fetch('/api/banners', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(cleanBanner)
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao salvar banner')
     }
-    await kvSetUniversal('banners', list)
     return banner
   },
 
   async deleteBanner(id: string): Promise<void> {
-    const list = await kvGetUniversal('banners', mockBanners)
-    const filtered = list.filter((b: any) => b.id !== id)
-    await kvSetUniversal('banners', filtered)
+    const res = await fetch(`/api/banners?id=${id}`, {
+      method: 'DELETE'
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao deletar banner')
+    }
   },
 
   // Backup & Import/Export
   exportBackupData(): string {
     const data = {
-      config: getLocalData('ecologica_config', mockConfig),
-      locutores: getLocalData('ecologica_locutores', mockLocutores),
-      programas: getLocalData('ecologica_programas', mockProgramas),
-      grade: getLocalData('ecologica_grade', mockGrade),
-      noticias: getLocalData('ecologica_noticias', mockNoticias),
-      patrocinadores: getLocalData('ecologica_patrocinadores', mockPatrocinadores),
-      banners: getLocalData('ecologica_banners', mockBanners),
-      eventos: getLocalData('ecologica_eventos', mockEventos),
-      noticias_parceiras: getLocalData('ecologica_articles_parceiros', mockArticlesParceiros),
+      config: clientCache.config || mockConfig,
+      locutores: clientCache.locutores,
+      programas: clientCache.programas,
+      grade: clientCache.grade,
+      noticias: clientCache.noticias,
+      patrocinadores: clientCache.patrocinadores,
+      banners: clientCache.banners,
+      eventos: clientCache.eventos,
+      noticias_parceiras: clientCache.articles_parceiros
     }
     return JSON.stringify(data, null, 2)
   },
 
   importBackupData(jsonString: string): boolean {
-    try {
-      const data = JSON.parse(jsonString)
-      if (data.config) setLocalData('ecologica_config', data.config)
-      if (data.locutores) setLocalData('ecologica_locutores', data.locutores)
-      if (data.programas) setLocalData('ecologica_programas', data.programas)
-      if (data.grade) setLocalData('ecologica_grade', data.grade)
-      if (data.noticias) setLocalData('ecologica_noticias', data.noticias)
-      if (data.patrocinadores) setLocalData('ecologica_patrocinadores', data.patrocinadores)
-      if (data.banners) setLocalData('ecologica_banners', data.banners)
-      if (data.eventos) setLocalData('ecologica_eventos', data.eventos)
-      if (data.noticias_parceiras) setLocalData('ecologica_articles_parceiros', data.noticias_parceiras)
-      return true
-    } catch (err) {
-      console.error('Erro ao importar backup:', err)
-      return false
-    }
+    // A importação agora deve ser feita via comandos administrativos,
+    // mas mantemos o suporte básico local client-side se necessário.
+    console.warn('Importação de backup ignorada pelo cliente. Use o painel Supabase.')
+    return false
   },
 
   // Eventos
   async getEventos(): Promise<Evento[]> {
-    return kvGetUniversal('eventos', mockEventos)
+    const res = await fetch('/api/eventos')
+    if (!res.ok) throw new Error('Falha ao obter eventos')
+    const json = await res.json()
+    clientCache.eventos = json.data
+    return json.data
   },
 
   async saveEvento(evento: Evento, novasFotos?: string[]): Promise<Evento> {
-    const list = await kvGetUniversal('eventos', mockEventos)
-    const index = list.findIndex((e: any) => e.id === evento.id)
     const cleanEvento = {
       ...evento,
       fotos: novasFotos || evento.fotos || []
     }
-    if (index >= 0) {
-      list[index] = cleanEvento
-    } else {
-      list.push(cleanEvento)
+    const res = await fetch('/api/eventos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(cleanEvento)
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao salvar evento')
     }
-    await kvSetUniversal('eventos', list)
     return cleanEvento
   },
 
   async deleteEvento(id: string): Promise<void> {
-    const list = await kvGetUniversal('eventos', mockEventos)
-    const filtered = list.filter((e: any) => e.id !== id)
-    await kvSetUniversal('eventos', filtered)
+    const res = await fetch(`/api/eventos?id=${id}`, {
+      method: 'DELETE'
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao deletar evento')
+    }
   },
 
   // Chat
   async getChatMessages(): Promise<MensagemChat[]> {
-    return kvGetUniversal('messages', runtimeMessages)
+    const res = await fetch('/api/chat')
+    if (!res.ok) throw new Error('Falha ao obter chat')
+    const json = await res.json()
+    return json.data
   },
 
   async sendChatMessage(msg: Omit<MensagemChat, 'id' | 'criado_em'>): Promise<MensagemChat> {
-    const novaMsg: MensagemChat = {
-      id: Math.random().toString(),
-      ...msg,
-      criado_em: new Date().toISOString()
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(msg)
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao enviar mensagem de chat')
     }
-    const list = await kvGetUniversal('messages', runtimeMessages)
-    list.push(novaMsg)
-    await kvSetUniversal('messages', list.slice(-100))
-    return novaMsg
+    const json = await res.json()
+    return json.data
   },
 
   // Pedidos
   async getPedidos(): Promise<PedidoMusica[]> {
-    return kvGetUniversal('pedidos', runtimePedidos)
+    const res = await fetch('/api/pedidos')
+    if (!res.ok) throw new Error('Falha ao obter pedidos')
+    const json = await res.json()
+    return json.data
   },
 
   async sendPedido(pedido: Omit<PedidoMusica, 'id' | 'lido' | 'criado_em'>): Promise<PedidoMusica> {
-    const novoPedido: PedidoMusica = {
-      id: Math.random().toString(),
-      ...pedido,
-      lido: false,
-      criado_em: new Date().toISOString()
+    const res = await fetch('/api/pedidos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(pedido)
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || 'Falha ao registrar pedido de música')
     }
-    const list = await kvGetUniversal('pedidos', runtimePedidos)
-    list.unshift(novoPedido)
-    await kvSetUniversal('pedidos', list.slice(0, 100))
-    return novoPedido
+    const json = await res.json()
+    return json.data
   },
 
   // Histórico de Músicas
   async getHistoricoMusicas(): Promise<typeof mockHistoricoMusicas> {
-    return kvGetUniversal('historico', mockHistoricoMusicas)
+    // Histórico de músicas consumido de forma estática em mock para o player
+    return mockHistoricoMusicas
   },
 
   // Banner metrics (clicks & impressions)
   async registrarClickBanner(bannerId: string) {
-    const clicks = await kvGetUniversal('clicks_banner_' + bannerId, 0)
-    await kvSetUniversal('clicks_banner_' + bannerId, clicks + 1)
-    console.log(`Clique registrado para banner ${bannerId}`)
+    await fetch('/api/banners/metrics', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'click', bannerId })
+    }).catch(err => console.error('Erro ao registrar clique:', err))
   },
 
   async registrarImpressaoBanner(bannerId: string) {
-    const impressions = await kvGetUniversal('impressions_banner_' + bannerId, 0)
-    await kvSetUniversal('impressions_banner_' + bannerId, impressions + 1)
-    console.log(`Impressão registrada para banner ${bannerId}`)
+    await fetch('/api/banners/metrics', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'impression', bannerId })
+    }).catch(err => console.error('Erro ao registrar impressão:', err))
   },
 
   getBannerClicks(bannerId: string): number {
-    const clicks = getLocalData<Record<string, number>>('ecologica_banner_clicks', {})
-    return clicks[bannerId] || 0
+    return metricsCache.clicks.get(bannerId) || 0
   },
 
   getBannerImpressions(bannerId: string): number {
-    const impressions = getLocalData<Record<string, number>>('ecologica_banner_impressions', {})
-    return impressions[bannerId] || 0
+    return metricsCache.impressions.get(bannerId) || 0
   }
 }
+
+
 
 const mockConfig = {
   streaming_principal: 'https://server06.srvsh.com.br:7440/',

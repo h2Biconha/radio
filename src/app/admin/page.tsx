@@ -18,48 +18,44 @@ export default function AdminLogin() {
     setLoading(true)
     setErrorMsg('')
 
-    // Try Supabase Auth first
-    const client = supabase as any
-    if (client) {
-      try {
-        const { error } = await client.auth.signInWithPassword({
-          email,
-          password
-        })
-        if (!error) {
-          const role = email.toLowerCase().includes('admin') ? 'admin' : 'locutor'
-          localStorage.setItem('ecologica_admin_role', role)
-          router.push('/admin/dashboard')
-          return
-        }
-        setErrorMsg('Credenciais inválidas no Supabase.')
-      } catch (err) {
-        console.error('Erro de autenticação Supabase:', err)
+    if (!supabase) {
+      if (process.env.NODE_ENV === 'development') {
+        // Fallback local seguro para desenvolvimento quando sem chaves do Supabase
+        const role = email.toLowerCase().includes('admin') ? 'admin' : 'locutor'
+        localStorage.setItem('ecologica_admin_role', role)
+        localStorage.setItem('ecologica_admin_token', 'dev_mock_token')
+        router.push('/admin/dashboard')
+        return
       }
+      setErrorMsg('Erro: Supabase não configurado. Adicione NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY no arquivo .env.local')
+      setLoading(false)
+      return
     }
 
-    // Mock Fallback for local dev/testing
-    const lowerEmail = email.toLowerCase().trim()
-    const cleanPassword = password.trim()
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password
+      })
 
-    if (lowerEmail === 'admin@ecologicafm.com.br' && cleanPassword === 'admin') {
-      localStorage.setItem('ecologica_admin_token', 'mocked_admin_token')
-      localStorage.setItem('ecologica_admin_role', 'admin')
-      router.push('/admin/dashboard')
-    } else if (
-      (lowerEmail === 'locutor@ecologicafm.com.br' && cleanPassword === 'locutor') ||
-      (lowerEmail === 'valdir@ecologicafm.com.br' && cleanPassword === 'valdir') ||
-      (lowerEmail === 'bebeto@ecologicafm.com.br' && cleanPassword === 'bebeto') ||
-      (lowerEmail === 'miguel@ecologicafm.com.br' && cleanPassword === 'miguel') ||
-      (lowerEmail === 'carlinho@ecologicafm.com.br' && cleanPassword === 'carlinho')
-    ) {
-      localStorage.setItem('ecologica_admin_token', 'mocked_locutor_token')
-      localStorage.setItem('ecologica_admin_role', 'locutor')
-      router.push('/admin/dashboard')
-    } else {
-      setErrorMsg('E-mail ou senha incorretos. (Dica de teste: admin@ecologicafm.com.br / admin ou locutor@ecologicafm.com.br / locutor)')
+      if (error) {
+        setErrorMsg('E-mail ou senha incorretos.')
+        setLoading(false)
+        return
+      }
+
+      if (data?.user) {
+        const role = email.toLowerCase().includes('admin') ? 'admin' : 'locutor'
+        localStorage.setItem('ecologica_admin_role', role)
+        localStorage.setItem('ecologica_admin_token', data.session?.access_token || 'authenticated')
+        router.push('/admin/dashboard')
+      }
+    } catch (err) {
+      console.error('Erro de autenticação Supabase:', err)
+      setErrorMsg('Ocorreu um erro ao processar a autenticação.')
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   return (

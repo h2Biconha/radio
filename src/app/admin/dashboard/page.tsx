@@ -21,7 +21,7 @@ import {
   Camera,
   Globe
 } from 'lucide-react'
-import { db, Noticia, GradeProgramacao, Banner, PedidoMusica, MensagemChat, Locutor, Programa, Patrocinador, Evento, ArticleParceiro } from '@/lib/db'
+import { db, supabase, Noticia, GradeProgramacao, Banner, PedidoMusica, MensagemChat, Locutor, Programa, Patrocinador, Evento, ArticleParceiro } from '@/lib/db'
 
 export default function AdminDashboard() {
   const router = useRouter()
@@ -519,8 +519,12 @@ export default function AdminDashboard() {
     window.location.href = authUrl
   }
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    if (supabase) {
+      await supabase.auth.signOut()
+    }
     localStorage.removeItem('ecologica_admin_token')
+    localStorage.removeItem('ecologica_admin_role')
     router.push('/admin')
   }
 
