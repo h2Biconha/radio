@@ -543,3 +543,10 @@ const mockConfig = {
   valores_texto: 'Respeito ao meio ambiente, preservação histórica, honestidade informativa, cidadania, sustentabilidade e carinho no relacionamento com nossos ouvintes.',
   alcance_texto: 'Operando na frequência de 98.7 MHz com antena transmissora de alta qualidade, cobrindo São João del-Rei, Santa Cruz de Minas, Tiradentes e áreas vizinhas.'
 }
+
+export const mockHistoricoMusicas = [
+  { id: 'h1', titulo: 'Take On Me', artista: 'A-ha', capa_url: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&q=80&w=150', tocado_em: new Date().toISOString() },
+  { id: 'h2', titulo: 'Billie Jean', artista: 'Michael Jackson', capa_url: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&q=80&w=150', tocado_em: new Date().toISOString() },
+  { id: 'h3', titulo: 'Hotel California', artista: 'Eagles', capa_url: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&q=80&w=150', tocado_em: new Date().toISOString() }
+]
+

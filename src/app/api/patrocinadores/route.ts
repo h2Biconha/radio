@@ -8,7 +8,7 @@ const PatrocinadorSchema = z.object({
   id: z.string().min(1),
   nome: z.string().min(2, 'Nome do patrocinador inválido.').max(100),
   logo_url: z.string().url('URL da logo inválida.'),
-  descricao: z.string().optional().or(z.literal('')),
+  descricao: z.string().default(''),
   site_link: z.string().url('URL do site do patrocinador inválida.'),
   ativo: z.boolean().optional().default(true)
 })
