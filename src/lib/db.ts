@@ -183,8 +183,13 @@ export const db = {
     const res = await fetch('/api/programas')
     if (!res.ok) throw new Error('Falha ao obter programas')
     const json = await res.json()
-    clientCache.programas = json.data
-    return json.data
+    const list = json.data
+    clientCache.programas = list
+    const locs = await this.getLocutores()
+    return list.map((p: any) => ({
+      ...p,
+      locutor: locs.find((l: any) => l.id === p.locutor_id)
+    }))
   },
 
   async savePrograma(programa: Programa): Promise<Programa> {
@@ -215,8 +220,13 @@ export const db = {
     const res = await fetch('/api/grade')
     if (!res.ok) throw new Error('Falha ao obter grade')
     const json = await res.json()
-    clientCache.grade = json.data
-    return json.data
+    const list = json.data
+    clientCache.grade = list
+    const progs = await this.getProgramas()
+    return list.map((g: any) => ({
+      ...g,
+      programa: progs.find((p: any) => p.id === g.programa_id)
+    }))
   },
 
   async saveGrade(grade: GradeProgramacao): Promise<GradeProgramacao> {
@@ -352,7 +362,11 @@ export const db = {
       metricsCache.impressions.set(b.id, b.impressions || 0)
     })
 
-    return list
+    const patrs = await this.getPatrocinadores()
+    return list.map((b: any) => ({
+      ...b,
+      patrocinador: patrs.find((p: any) => p.id === b.patrocinador_id)
+    }))
   },
 
   async saveBanner(banner: Banner): Promise<Banner> {
