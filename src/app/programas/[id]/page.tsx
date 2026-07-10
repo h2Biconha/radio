@@ -114,7 +114,7 @@ export default function ProgramaDetailPage() {
   if (loading) {
     return (
       <div className="py-20 text-center space-y-4">
-        <div className="animate-spin inline-block w-8 h-8 border-4 border-[#009E49] border-t-transparent rounded-full" role="status">
+        <div className="animate-spin inline-block w-8 h-8 border-4 border-[#00E676] border-t-transparent rounded-full" role="status">
           <span className="sr-only">Carregando...</span>
         </div>
         <p className="text-xs text-neutral-400 italic">Carregando dados do programa...</p>
@@ -128,7 +128,7 @@ export default function ProgramaDetailPage() {
         <p className="text-sm text-neutral-500">Programa não encontrado.</p>
         <Link 
           href="/equipe" 
-          className="inline-block bg-[#009E49] hover:bg-[#00B855] text-white font-bold py-2.5 px-6 rounded-full text-xs transition-colors"
+          className="inline-block bg-[#00E676] hover:bg-[#33FF8A] text-black font-extrabold py-2.5 px-6 rounded-full text-xs transition-colors"
         >
           Voltar para a Equipe
         </Link>
@@ -137,13 +137,13 @@ export default function ProgramaDetailPage() {
   }
 
   return (
-    <div className="py-8 px-4 md:px-8 max-w-7xl mx-auto space-y-8">
+    <div className="py-8 px-4 md:px-8 max-w-7xl mx-auto space-y-8 relative z-10">
       
       {/* Navigation Breadcrumb */}
       <div className="flex items-center justify-between">
         <Link 
           href="/equipe" 
-          className="flex items-center space-x-1.5 text-xs font-bold text-neutral-500 hover:text-[#009E49] transition-colors"
+          className="flex items-center space-x-1.5 text-xs font-bold text-neutral-400 hover:text-[#00E676] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Voltar para Equipe e Grade</span>
@@ -151,14 +151,14 @@ export default function ProgramaDetailPage() {
         <div className="flex items-center space-x-2">
           <button 
             onClick={handleShareWhatsApp}
-            className="flex items-center space-x-1 bg-[#25D366] text-white py-1.5 px-3 rounded-full text-[10px] font-bold hover:scale-105 transition-all cursor-pointer shadow-sm"
+            className="flex items-center space-x-1 bg-[#25D366] text-white py-1.5 px-3 rounded-full text-[10px] font-extrabold hover:scale-105 transition-all cursor-pointer shadow-sm"
           >
             <Share2 className="w-3.5 h-3.5" />
             <span>Compartilhar</span>
           </button>
           <button 
             onClick={handleCopyLink}
-            className="bg-white border border-neutral-300 text-neutral-600 py-1.5 px-3 rounded-full text-[10px] font-bold hover:bg-neutral-50 transition-all cursor-pointer shadow-sm"
+            className="bg-white/5 border border-white/5 text-neutral-300 py-1.5 px-3 rounded-full text-[10px] font-extrabold hover:bg-white/10 transition-all cursor-pointer shadow-sm"
           >
             {copiedLink ? 'Link copiado!' : 'Copiar Link'}
           </button>
@@ -166,7 +166,7 @@ export default function ProgramaDetailPage() {
       </div>
 
       {/* Program Banner Hero Block */}
-      <section className="relative rounded-3xl overflow-hidden shadow-md border border-neutral-200/50 bg-[#1D232A] text-white h-72 md:h-96 flex flex-col justify-end">
+      <section className="relative rounded-3xl overflow-hidden shadow-2xl border border-white/5 bg-[#0F1612]/60 text-white h-72 md:h-96 flex flex-col justify-end">
         {/* Cover Photo */}
         <div className="absolute inset-0 bg-neutral-900">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -175,12 +175,12 @@ export default function ProgramaDetailPage() {
             alt={programa.nome} 
             className="w-full h-full object-cover opacity-55"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#1D232A] via-[#1D232A]/30 to-transparent"></div>
+          <div className="absolute inset-0 bg-gradient-to-t from-[#070A08] via-transparent to-transparent"></div>
         </div>
 
         {/* Hero Metadata (Glassmorphism card) */}
         <div className="relative z-10 p-6 md:p-10 max-w-4xl space-y-3">
-          <span className="inline-flex items-center space-x-1 bg-[#009E49] text-white text-[9px] font-extrabold py-1 px-3.5 rounded-full uppercase tracking-wider shadow-sm">
+          <span className="inline-flex items-center space-x-1 bg-[#00E676] text-black text-[9px] font-extrabold py-1 px-3.5 rounded-full uppercase tracking-wider shadow-md">
             <Radio className="w-2.5 h-2.5 animate-pulse" />
             <span>No Ar pela Ecológica FM</span>
           </span>
@@ -200,48 +200,48 @@ export default function ProgramaDetailPage() {
         <div className="lg:col-span-2 space-y-8">
           
           {/* Section: Program Trajectory */}
-          <div className="bg-white border border-neutral-200/60 p-6 md:p-8 rounded-3xl shadow-sm space-y-4">
-            <div className="flex items-center space-x-2.5 border-b border-neutral-100 pb-3">
-              <div className="p-1.5 bg-[#009E49]/10 rounded-lg text-[#009E49]">
+          <div className="bg-white/5 border border-white/5 p-6 md:p-8 rounded-3xl shadow-2xl space-y-4">
+            <div className="flex items-center space-x-2.5 border-b border-white/5 pb-3">
+              <div className="p-2 bg-[#00E676]/10 rounded-lg text-[#00E676]">
                 <Sparkles className="w-5 h-5" />
               </div>
-              <h2 className="font-extrabold text-lg text-[#1C2421]">Trajetória e História do Show</h2>
+              <h2 className="font-extrabold text-lg text-white">Trajetória e História do Show</h2>
             </div>
-            <p className="text-xs md:text-sm text-neutral-600 leading-relaxed whitespace-pre-line">
+            <p className="text-xs md:text-sm text-neutral-300 leading-relaxed whitespace-pre-line">
               {programaTrajetoria}
             </p>
           </div>
 
           {/* Section: Show Times / Weekly Schedule */}
-          <div className="bg-white border border-neutral-200/60 p-6 md:p-8 rounded-3xl shadow-sm space-y-4">
-            <div className="flex items-center space-x-2.5 border-b border-neutral-100 pb-3">
-              <div className="p-1.5 bg-[#009E49]/10 rounded-lg text-[#009E49]">
+          <div className="bg-white/5 border border-white/5 p-6 md:p-8 rounded-3xl shadow-2xl space-y-4">
+            <div className="flex items-center space-x-2.5 border-b border-white/5 pb-3">
+              <div className="p-2 bg-[#00E676]/10 rounded-lg text-[#00E676]">
                 <Calendar className="w-5 h-5" />
               </div>
-              <h2 className="font-extrabold text-lg text-[#1C2421]">Horários de Transmissão</h2>
+              <h2 className="font-extrabold text-lg text-white">Horários de Transmissão</h2>
             </div>
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {grade.length === 0 ? (
-                <p className="text-xs text-neutral-400 italic">Horários não cadastrados na grade semanal.</p>
+                <p className="text-xs text-neutral-500 italic">Horários não cadastrados na grade semanal.</p>
               ) : (
                 grade.map(g => (
                   <div 
                     key={g.id} 
-                    className="flex items-center justify-between p-4 bg-[#F4F6F4]/50 border border-neutral-200/40 rounded-2xl"
+                    className="flex items-center justify-between p-4 bg-white/5 border border-white/5 rounded-2xl"
                   >
                     <div className="flex items-center space-x-3">
-                      <div className="w-9 h-9 rounded-full bg-[#009E49]/10 text-[#009E49] flex items-center justify-center font-bold text-xs">
+                      <div className="w-9 h-9 rounded-full bg-[#00E676]/10 text-[#00E676] flex items-center justify-center font-bold text-xs">
                         {DIAS_SEMANA_NOMES[g.dia_semana]?.slice(0, 3)}
                       </div>
                       <div>
-                        <span className="font-bold text-xs text-[#1C2421] block">
+                        <span className="font-bold text-xs text-white block">
                           {DIAS_SEMANA_NOMES[g.dia_semana]}
                         </span>
                         <span className="text-[10px] text-neutral-400">Ao vivo no estúdio</span>
                       </div>
                     </div>
-                    <div className="flex items-center space-x-1.5 text-xs font-bold text-[#009E49]">
+                    <div className="flex items-center space-x-1.5 text-xs font-bold text-[#00E676]">
                       <Clock className="w-3.5 h-3.5" />
                       <span>{g.hora_inicio} - {g.hora_fim}</span>
                     </div>
@@ -253,17 +253,17 @@ export default function ProgramaDetailPage() {
 
           {/* Section: The Announcer Profile */}
           {programa.locutor && (
-            <div className="bg-white border border-neutral-200/60 p-6 md:p-8 rounded-3xl shadow-sm space-y-5">
-              <div className="flex items-center space-x-2.5 border-b border-neutral-100 pb-3">
-                <div className="p-1.5 bg-[#009E49]/10 rounded-lg text-[#009E49]">
+            <div className="bg-white/5 border border-white/5 p-6 md:p-8 rounded-3xl shadow-2xl space-y-5">
+              <div className="flex items-center space-x-2.5 border-b border-white/5 pb-3">
+                <div className="p-2 bg-[#00E676]/10 rounded-lg text-[#00E676]">
                   <Award className="w-5 h-5" />
                 </div>
-                <h2 className="font-extrabold text-lg text-[#1C2421]">Apresentado por</h2>
+                <h2 className="font-extrabold text-lg text-white">Apresentado por</h2>
               </div>
               
               <div className="flex flex-col md:flex-row items-center md:items-start space-y-4 md:space-y-0 md:space-x-6">
                 {/* Photo */}
-                <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-[#009E49] bg-neutral-100 shadow-sm flex-shrink-0">
+                <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-[#00E676] bg-neutral-900 shadow-md flex-shrink-0">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img 
                     src={programa.locutor.foto_url} 
@@ -275,17 +275,17 @@ export default function ProgramaDetailPage() {
                 {/* Bio / Description */}
                 <div className="space-y-3 text-center md:text-left flex-1">
                   <div>
-                    <h3 className="font-extrabold text-base text-[#1C2421]">{programa.locutor.nome}</h3>
+                    <h3 className="font-extrabold text-base text-white">{programa.locutor.nome}</h3>
                     <span className="text-[10px] text-neutral-400 font-bold uppercase tracking-wider">Locutor Ecológica FM</span>
                   </div>
-                  <p className="text-xs text-neutral-500 leading-relaxed">
+                  <p className="text-xs text-neutral-450 leading-relaxed">
                     {programa.locutor.bio}
                   </p>
 
                   {/* Social Networks */}
                   <div className="flex items-center justify-center md:justify-start space-x-3.5 pt-2">
                     {programa.locutor.link_instagram && (
-                      <a href={programa.locutor.link_instagram} target="_blank" rel="noopener noreferrer" className="text-neutral-400 hover:text-[#009E49] transition-colors" title="Instagram">
+                      <a href={programa.locutor.link_instagram} target="_blank" rel="noopener noreferrer" className="text-neutral-400 hover:text-[#00E676] transition-colors" title="Instagram">
                         <svg className="w-4.5 h-4.5 stroke-current fill-none" viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
                           <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
@@ -294,14 +294,14 @@ export default function ProgramaDetailPage() {
                       </a>
                     )}
                     {programa.locutor.link_facebook && (
-                      <a href={programa.locutor.link_facebook} target="_blank" rel="noopener noreferrer" className="text-neutral-400 hover:text-[#009E49] transition-colors" title="Facebook">
+                      <a href={programa.locutor.link_facebook} target="_blank" rel="noopener noreferrer" className="text-neutral-400 hover:text-[#00E676] transition-colors" title="Facebook">
                         <svg className="w-4.5 h-4.5 stroke-current fill-none" viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
                         </svg>
                       </a>
                     )}
                     {programa.locutor.link_twitter && (
-                      <a href={programa.locutor.link_twitter} target="_blank" rel="noopener noreferrer" className="text-neutral-400 hover:text-[#009E49] transition-colors" title="Twitter/X">
+                      <a href={programa.locutor.link_twitter} target="_blank" rel="noopener noreferrer" className="text-neutral-400 hover:text-[#00E676] transition-colors" title="Twitter/X">
                         <svg className="w-4.5 h-4.5 stroke-current fill-none" viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"></path>
                         </svg>
@@ -319,14 +319,14 @@ export default function ProgramaDetailPage() {
         <div className="space-y-6">
           
           {/* Quick interactions */}
-          <div className="bg-white border border-neutral-200/60 p-6 rounded-3xl shadow-sm space-y-4">
-            <span className="text-[10px] font-extrabold uppercase text-[#009E49] tracking-wider block">Participe Ao Vivo</span>
-            <h3 className="font-extrabold text-sm text-[#1C2421] leading-snug">Quer interagir com o {programa.nome}?</h3>
+          <div className="bg-white/5 border border-white/5 p-6 rounded-3xl shadow-2xl space-y-4">
+            <span className="text-[10px] font-extrabold uppercase text-[#00E676] tracking-wider block">Participe Ao Vivo</span>
+            <h3 className="font-extrabold text-sm text-white leading-snug">Quer interagir com o {programa.nome}?</h3>
             
             <div className="space-y-3 pt-1">
               <Link 
                 href="/chat"
-                className="flex items-center justify-between p-3.5 bg-[#009E49]/5 hover:bg-[#009E49]/10 rounded-2xl text-[#009E49] font-bold text-xs transition-colors cursor-pointer group"
+                className="flex items-center justify-between p-3.5 bg-[#00E676]/10 hover:bg-[#00E676] hover:text-black border border-[#00E676]/20 hover:border-transparent rounded-2xl text-[#00E676] font-bold text-xs transition-colors cursor-pointer group"
               >
                 <div className="flex items-center space-x-2">
                   <MessageCircle className="w-4 h-4 fill-current" />
@@ -337,10 +337,10 @@ export default function ProgramaDetailPage() {
 
               <Link 
                 href="/pedir-musica"
-                className="flex items-center justify-between p-3.5 bg-neutral-50 hover:bg-neutral-100 border border-neutral-200/40 rounded-2xl text-neutral-600 font-bold text-xs transition-colors cursor-pointer group"
+                className="flex items-center justify-between p-3.5 bg-white/5 hover:bg-[#00E676] hover:text-black border border-white/5 hover:border-transparent rounded-2xl text-neutral-300 font-bold text-xs transition-colors cursor-pointer group"
               >
                 <div className="flex items-center space-x-2">
-                  <Music className="w-4 h-4 text-[#009E49]" />
+                  <Music className="w-4 h-4 text-[#00E676]" />
                   <span>Pedir Música Para o Show</span>
                 </div>
                 <span className="text-[10px] group-hover:translate-x-1 transition-transform">&gt;</span>
@@ -349,12 +349,12 @@ export default function ProgramaDetailPage() {
           </div>
 
           {/* Sponsors Section / Banner Ads */}
-          <div className="bg-white border border-neutral-200/60 p-6 rounded-3xl shadow-sm space-y-5">
-            <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
-              <h3 className="font-extrabold text-xs text-[#1C2421] uppercase tracking-widest">
+          <div className="bg-white/5 border border-white/5 p-6 rounded-3xl shadow-2xl space-y-5">
+            <div className="flex items-center justify-between border-b border-white/5 pb-3">
+              <h3 className="font-extrabold text-xs text-white uppercase tracking-widest">
                 Patrocinadores
               </h3>
-              <span className="text-[9px] font-bold text-neutral-400 bg-neutral-100 py-0.5 px-2 rounded-md">Publicidade</span>
+              <span className="text-[9px] font-bold text-neutral-400 bg-white/5 border border-white/5 py-0.5 px-2 rounded-md">Publicidade</span>
             </div>
 
             {/* List Banners or Fallback Ads */}
@@ -366,7 +366,7 @@ export default function ProgramaDetailPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => db.registrarClickBanner(banner.id)}
-                  className="block relative rounded-2xl overflow-hidden border border-neutral-200/50 hover:shadow-md transition-all group"
+                  className="block relative rounded-2xl overflow-hidden border border-white/5 hover:border-[#00E676]/20 hover:shadow-lg transition-all group"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img 
@@ -383,7 +383,7 @@ export default function ProgramaDetailPage() {
 
               {/* General Sponsors fallback style if no banners */}
               {banners.length === 0 && (
-                <div className="bg-neutral-50 p-4 rounded-xl text-center text-[10px] text-neutral-400 italic">
+                <div className="bg-white/5 p-4 rounded-xl text-center text-[10px] text-neutral-500 italic border border-white/5">
                   Espaço disponível para anunciantes. Entre em contato comercial!
                 </div>
               )}

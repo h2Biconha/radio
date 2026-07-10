@@ -95,7 +95,7 @@ export default function ClientShell({ children }: ClientShellProps) {
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
 
-    // Cookie consent (run asynchronously to avoid React 19 setState warnings in effect)
+    // Cookie consent
     const consent = localStorage.getItem('ecologica_cookie_consent')
     if (!consent) {
       setTimeout(() => setShowCookieBanner(true), 0)
@@ -133,10 +133,10 @@ export default function ClientShell({ children }: ClientShellProps) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F4F6F4] text-[#1C2421] font-sans">
+    <div className="flex min-h-screen flex-col bg-[#070A08] text-[#F2F5F3] font-sans relative overflow-x-hidden">
       
       {/* HEADER / NAVIGATION - TOP ROW */}
-      <header className="sticky top-0 z-50 w-full glass border-b border-neutral-200/50 backdrop-blur-md shadow-sm select-none">
+      <header className="sticky top-0 z-50 w-full glass border-b border-white/5 backdrop-blur-md shadow-lg shadow-black/10 select-none">
         <div className="mx-auto max-w-7xl px-4 md:px-8 h-20 flex items-center justify-between">
           {/* Logo Section */}
           <Link href="/" className="flex items-center space-x-3 group active:scale-95 transition-premium">
@@ -144,13 +144,13 @@ export default function ClientShell({ children }: ClientShellProps) {
             <img 
               src={config?.logo_url || '/logo-radio.png?v=3'} 
               alt="Logo Rádio Ecológica FM" 
-              className="w-12 h-12 object-contain group-hover:scale-110 group-hover:rotate-3 transition-premium rounded-xl shadow-sm border border-neutral-100/50"
+              className="w-12 h-12 object-contain group-hover:scale-110 group-hover:rotate-3 transition-premium rounded-xl shadow-md border border-white/10"
             />
             <div className="flex flex-col">
-              <span className="font-black text-base tracking-wider text-[#1C2421] group-hover:text-[#009E49] transition-premium leading-tight">
+              <span className="font-black text-base tracking-wider text-white group-hover:text-[#00E676] transition-premium leading-tight">
                 Rádio Ecológica
               </span>
-              <span className="text-[10px] font-extrabold text-[#009E49] tracking-widest mt-[-2px] uppercase">
+              <span className="text-[10px] font-extrabold text-[#00E676] tracking-widest mt-[-2px] uppercase">
                 {config?.site_slogan || 'FM 98.7'}
               </span>
             </div>
@@ -166,12 +166,12 @@ export default function ClientShell({ children }: ClientShellProps) {
                   href={item.href}
                   className={`text-sm font-extrabold relative py-2 transition-premium group/link ${
                     isActive 
-                      ? 'text-[#009E49]' 
-                      : 'text-[#66706B] hover:text-[#009E49]'
+                      ? 'text-[#00E676]' 
+                      : 'text-[#9AA5A0] hover:text-[#00E676]'
                   }`}
                 >
                   {item.name}
-                  <span className={`absolute bottom-0 left-0 h-0.5 bg-[#009E49] transition-all duration-300 ${
+                  <span className={`absolute bottom-0 left-0 h-0.5 bg-[#00E676] transition-all duration-300 ${
                     isActive ? 'w-full' : 'w-0 group-hover/link:w-full'
                   }`}></span>
                 </Link>
@@ -184,7 +184,7 @@ export default function ClientShell({ children }: ClientShellProps) {
             {showInstallBtn && (
               <button 
                 onClick={handleInstallApp}
-                className="hidden md:flex items-center space-x-2 bg-[#009E49] hover:bg-[#00B855] text-white font-extrabold py-2 px-4.5 rounded-full text-xs tracking-wider uppercase transition-premium cursor-pointer shadow-md shadow-[#009E49]/15 active:scale-95"
+                className="hidden md:flex items-center space-x-2 bg-[#00E676] hover:bg-[#33FF8A] text-black font-extrabold py-2 px-4.5 rounded-full text-xs tracking-wider uppercase transition-premium cursor-pointer shadow-lg shadow-[#00E676]/20 active:scale-95"
               >
                 <Smartphone className="w-3.5 h-3.5" />
                 <span>Instalar App</span>
@@ -194,7 +194,7 @@ export default function ClientShell({ children }: ClientShellProps) {
             {/* Mobile Menu Trigger */}
             <button 
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="md:hidden p-2 text-[#66706B] hover:text-[#1C2421] transition-premium focus:outline-none active:scale-90"
+              className="md:hidden p-2 text-[#9AA5A0] hover:text-[#F2F5F3] transition-premium focus:outline-none active:scale-90"
             >
               {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -204,10 +204,10 @@ export default function ClientShell({ children }: ClientShellProps) {
 
       {/* MOBILE NAVIGATION OVERLAY */}
       {isMobileMenuOpen && (
-        <div className="fixed inset-0 bg-[#F4F6F4]/98 z-40 flex flex-col justify-center p-8 md:hidden transition-all duration-300">
+        <div className="fixed inset-0 bg-[#070A08]/98 backdrop-blur-md z-45 flex flex-col justify-center p-8 md:hidden transition-all duration-300">
           <button 
             onClick={() => setIsMobileMenuOpen(false)}
-            className="absolute top-6 right-6 text-[#66706B] hover:text-[#1C2421]"
+            className="absolute top-6 right-6 text-[#9AA5A0] hover:text-white"
           >
             <X className="w-8 h-8" />
           </button>
@@ -217,7 +217,7 @@ export default function ClientShell({ children }: ClientShellProps) {
                 key={item.name} 
                 href={item.href}
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="text-[#66706B] hover:text-[#009E49] transition-colors"
+                className="text-[#9AA5A0] hover:text-[#00E676] transition-colors"
               >
                 {item.name}
               </Link>
@@ -228,7 +228,7 @@ export default function ClientShell({ children }: ClientShellProps) {
                   setIsMobileMenuOpen(false)
                   handleInstallApp()
                 }}
-                className="mx-auto flex items-center space-x-2 bg-[#009E49] hover:bg-[#00B855] text-white font-bold py-3 px-6 rounded-full text-sm transition-all"
+                className="mx-auto flex items-center space-x-2 bg-[#00E676] hover:bg-[#33FF8A] text-black font-bold py-3 px-6 rounded-full text-sm transition-all shadow-lg shadow-[#00E676]/20"
               >
                 <Smartphone className="w-4 h-4" />
                 <span>Instalar Aplicativo</span>
@@ -246,20 +246,20 @@ export default function ClientShell({ children }: ClientShellProps) {
       </main>
 
       {/* FOOTER */}
-      <footer className="w-full bg-[#1C2421] text-neutral-300 border-t border-neutral-800/30 pt-16 pb-8 px-4 md:px-8">
-        <div className="mx-auto max-w-7xl grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-12 pb-12 border-b border-neutral-800">
+      <footer className="w-full bg-[#090D0A] text-neutral-400 border-t border-white/5 pt-16 pb-8 px-4 md:px-8 relative z-10">
+        <div className="mx-auto max-w-7xl grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-12 pb-12 border-b border-white/5">
           
           {/* Col 1: About */}
           <div className="space-y-4">
             <div className="flex items-center space-x-3">
-              <div className="w-9 h-9 rounded-full bg-[#009E49] flex items-center justify-center font-bold text-white shadow-md shadow-[#009E49]/20">
+              <div className="w-9 h-9 rounded-full bg-[#00E676] flex items-center justify-center font-bold text-black shadow-md shadow-[#00E676]/20">
                 🍃
               </div>
               <div className="flex flex-col">
                 <span className="font-extrabold text-base tracking-wider text-white leading-tight">
                   Rádio Ecológica
                 </span>
-                <span className="text-[10px] font-bold text-[#009E49] tracking-widest mt-[-2px]">
+                <span className="text-[10px] font-bold text-[#00E676] tracking-widest mt-[-2px]">
                   {config?.site_slogan || 'FM 98.7'}
                 </span>
               </div>
@@ -267,51 +267,51 @@ export default function ClientShell({ children }: ClientShellProps) {
             <p className="text-xs text-neutral-400 leading-relaxed max-w-sm">
               {config?.site_slogan_completo || 'Sintonize na frequência verde da nossa região. Cultura, notícias locais, preservação ambiental e a melhor seleção musical direta de São João del-Rei e do Campo das Vertentes.'}
             </p>
-            <div className="flex items-center space-x-2 text-[11px] text-neutral-500 font-bold uppercase tracking-wider">
-              <Radio className="w-3.5 h-3.5 text-[#009E49]" />
+            <div className="flex items-center space-x-2 text-[11px] text-[#00E676] font-bold uppercase tracking-wider">
+              <Radio className="w-3.5 h-3.5" />
               <span>Frequência Comunitária</span>
             </div>
           </div>
 
           {/* Col 2: Navigation */}
           <div className="space-y-4">
-            <h4 className="text-sm font-extrabold text-white uppercase tracking-wider border-l-2 border-[#009E49] pl-3">
+            <h4 className="text-sm font-extrabold text-white uppercase tracking-wider border-l-2 border-[#00E676] pl-3">
               Navegação
             </h4>
             <ul className="space-y-2.5 text-xs font-semibold">
               <li>
-                <Link href="/" className="hover:text-[#009E49] transition-colors flex items-center space-x-1.5 group/item">
-                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-600 group-hover/item:bg-[#009E49] transition-colors"></span>
+                <Link href="/" className="hover:text-[#00E676] transition-colors flex items-center space-x-1.5 group/item">
+                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-700 group-hover/item:bg-[#00E676] transition-colors"></span>
                   <span>Início</span>
                 </Link>
               </li>
               <li>
-                <Link href="/noticias" className="hover:text-[#009E49] transition-colors flex items-center space-x-1.5 group/item">
-                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-600 group-hover/item:bg-[#009E49] transition-colors"></span>
+                <Link href="/noticias" className="hover:text-[#00E676] transition-colors flex items-center space-x-1.5 group/item">
+                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-700 group-hover/item:bg-[#00E676] transition-colors"></span>
                   <span>Notícias</span>
                 </Link>
               </li>
               <li>
-                <Link href="/equipe" className="hover:text-[#009E49] transition-colors flex items-center space-x-1.5 group/item">
-                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-600 group-hover/item:bg-[#009E49] transition-colors"></span>
+                <Link href="/equipe" className="hover:text-[#00E676] transition-colors flex items-center space-x-1.5 group/item">
+                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-700 group-hover/item:bg-[#00E676] transition-colors"></span>
                   <span>Equipe</span>
                 </Link>
               </li>
               <li>
-                <Link href="/contato" className="hover:text-[#009E49] transition-colors flex items-center space-x-1.5 group/item">
-                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-600 group-hover/item:bg-[#009E49] transition-colors"></span>
+                <Link href="/contato" className="hover:text-[#00E676] transition-colors flex items-center space-x-1.5 group/item">
+                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-700 group-hover/item:bg-[#00E676] transition-colors"></span>
                   <span>Contato</span>
                 </Link>
               </li>
               <li>
-                <Link href="/pedir-musica" className="hover:text-[#009E49] transition-colors flex items-center space-x-1.5 group/item">
-                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-600 group-hover/item:bg-[#009E49] transition-colors"></span>
+                <Link href="/pedir-musica" className="hover:text-[#00E676] transition-colors flex items-center space-x-1.5 group/item">
+                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-700 group-hover/item:bg-[#00E676] transition-colors"></span>
                   <span>Pedir Música</span>
                 </Link>
               </li>
               <li>
-                <Link href="/eventos" className="hover:text-[#009E49] transition-colors flex items-center space-x-1.5 group/item">
-                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-600 group-hover/item:bg-[#009E49] transition-colors"></span>
+                <Link href="/eventos" className="hover:text-[#00E676] transition-colors flex items-center space-x-1.5 group/item">
+                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-700 group-hover/item:bg-[#00E676] transition-colors"></span>
                   <span>Eventos</span>
                 </Link>
               </li>
@@ -320,26 +320,26 @@ export default function ClientShell({ children }: ClientShellProps) {
 
           {/* Col 3: Contacts */}
           <div className="space-y-4">
-            <h4 className="text-sm font-extrabold text-white uppercase tracking-wider border-l-2 border-[#009E49] pl-3">
+            <h4 className="text-sm font-extrabold text-white uppercase tracking-wider border-l-2 border-[#00E676] pl-3">
               Fale Conosco
             </h4>
             <ul className="space-y-3 text-xs">
               <li className="flex items-start space-x-2.5">
-                <MapPin className="w-4 h-4 text-[#009E49] mt-0.5 flex-shrink-0" />
+                <MapPin className="w-4 h-4 text-[#00E676] mt-0.5 flex-shrink-0" />
                 <span className="text-neutral-400">
                   {config?.site_endereco || 'Rua Getúlio Vargas, Centro Histórico, São João del-Rei - MG, CEP 36300-000'}
                 </span>
               </li>
               <li className="flex items-center space-x-2.5">
-                <Phone className="w-4 h-4 text-[#009E49] flex-shrink-0" />
+                <Phone className="w-4 h-4 text-[#00E676] flex-shrink-0" />
                 <span className="text-neutral-400">{config?.site_telefone || '(32) 3371-XXXX'}</span>
               </li>
               <li className="flex items-center space-x-2.5">
-                <MessageCircle className="w-4 h-4 text-[#009E49] flex-shrink-0" />
+                <MessageCircle className="w-4 h-4 text-[#00E676] flex-shrink-0" />
                 <span className="text-neutral-400">WhatsApp: {config?.whatsapp_numero || '(32) 99999-9999'}</span>
               </li>
               <li className="flex items-center space-x-2.5">
-                <Mail className="w-4 h-4 text-[#009E49] flex-shrink-0" />
+                <Mail className="w-4 h-4 text-[#00E676] flex-shrink-0" />
                 <span className="text-neutral-400">{config?.site_email || 'contato@radioecologicafm.com.br'}</span>
               </li>
             </ul>
@@ -347,7 +347,7 @@ export default function ClientShell({ children }: ClientShellProps) {
 
           {/* Col 4: Social & App */}
           <div className="space-y-4">
-            <h4 className="text-sm font-extrabold text-white uppercase tracking-wider border-l-2 border-[#009E49] pl-3">
+            <h4 className="text-sm font-extrabold text-white uppercase tracking-wider border-l-2 border-[#00E676] pl-3">
               Conecte-se
             </h4>
             <p className="text-xs text-neutral-400 leading-relaxed">
@@ -358,7 +358,7 @@ export default function ClientShell({ children }: ClientShellProps) {
                 href={config?.site_instagram || "https://instagram.com"} 
                 target="_blank" 
                 rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#009E49] text-white flex items-center justify-center transition-all hover:scale-105"
+                className="w-8 h-8 rounded-full bg-neutral-900 hover:bg-[#00E676] hover:text-black text-white flex items-center justify-center transition-all border border-white/5 hover:scale-105"
                 title="Instagram"
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -369,7 +369,7 @@ export default function ClientShell({ children }: ClientShellProps) {
                 href={config?.site_facebook || "https://facebook.com"} 
                 target="_blank" 
                 rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#009E49] text-white flex items-center justify-center transition-all hover:scale-105"
+                className="w-8 h-8 rounded-full bg-neutral-900 hover:bg-[#00E676] hover:text-black text-white flex items-center justify-center transition-all border border-white/5 hover:scale-105"
                 title="Facebook"
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -380,7 +380,7 @@ export default function ClientShell({ children }: ClientShellProps) {
                 href={config?.site_youtube || "https://youtube.com"} 
                 target="_blank" 
                 rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full bg-neutral-800 hover:bg-[#009E49] text-white flex items-center justify-center transition-all hover:scale-105"
+                className="w-8 h-8 rounded-full bg-neutral-900 hover:bg-[#00E676] hover:text-black text-white flex items-center justify-center transition-all border border-white/5 hover:scale-105"
                 title="YouTube"
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -392,9 +392,9 @@ export default function ClientShell({ children }: ClientShellProps) {
               <div className="pt-2">
                 <button
                   onClick={handleInstallApp}
-                  className="flex items-center space-x-2 bg-neutral-800 hover:bg-[#009E49] text-white font-bold py-2.5 px-4.5 rounded-full text-[11px] tracking-wider uppercase transition-all duration-200 cursor-pointer shadow-sm"
+                  className="flex items-center space-x-2 bg-neutral-900 hover:bg-[#00E676] hover:text-black border border-white/5 text-white font-bold py-2.5 px-4.5 rounded-full text-[11px] tracking-wider uppercase transition-all duration-200 cursor-pointer shadow-md"
                 >
-                  <Smartphone className="w-3.5 h-3.5 text-[#009E49]" />
+                  <Smartphone className="w-3.5 h-3.5 text-[#00E676]" />
                   <span>Baixar Nosso App</span>
                 </button>
               </div>
@@ -404,7 +404,7 @@ export default function ClientShell({ children }: ClientShellProps) {
         </div>
 
         {/* Bottom Copyright */}
-        <div className="mx-auto max-w-7xl pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-center text-xs text-neutral-500 font-semibold">
+        <div className="mx-auto max-w-7xl pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-center text-xs text-neutral-500 font-semibold border-t border-white/5">
           <div>
             © 2026 Rádio Ecológica FM 98.7. Todos os direitos reservados.
           </div>
@@ -425,22 +425,22 @@ export default function ClientShell({ children }: ClientShellProps) {
         title="Fale no WhatsApp"
       >
         <MessageCircle className="w-8 h-8 text-white" />
-        <span className="absolute right-16 scale-0 bg-[#1e1e1e] text-white text-xs font-semibold py-1.5 px-3 rounded shadow-md border border-white/10 group-hover:scale-100 transition-all duration-150 whitespace-nowrap">
+        <span className="absolute right-16 scale-0 bg-[#0F1612] text-white text-xs font-semibold py-1.5 px-3 rounded shadow-md border border-white/5 group-hover:scale-100 transition-all duration-150 whitespace-nowrap">
           Fale Conosco
         </span>
       </a>
 
       {/* COOKIE / LGPD BANNER */}
       {showCookieBanner && (
-        <div className="fixed bottom-6 left-6 right-6 md:right-auto md:max-w-md bg-white/95 border border-white/80 p-5 rounded-[24px] shadow-2xl z-50 flex flex-col space-y-3.5 backdrop-blur-xl animate-fade-in transition-premium">
-          <div className="text-sm font-extrabold text-[#1C2421]">🔒 Respeito à sua Privacidade</div>
-          <p className="text-xs text-[#66706B] leading-relaxed font-medium">
-            A Rádio Ecológica FM utiliza cookies e dados de navegação para melhorar sua experiência. Ao continuar, você concorda com nossos <Link href="#privacidade" className="text-[#009E49] font-bold hover:underline">Termos de Uso</Link> e <Link href="#privacidade" className="text-[#009E49] font-bold hover:underline">Política de Privacidade</Link>.
+        <div className="fixed bottom-6 left-6 right-6 md:right-auto md:max-w-md dark-glass border border-white/5 p-5 rounded-[24px] shadow-2xl z-50 flex flex-col space-y-3.5 backdrop-blur-xl animate-fade-in transition-premium">
+          <div className="text-sm font-extrabold text-white">🔒 Respeito à sua Privacidade</div>
+          <p className="text-xs text-neutral-400 leading-relaxed font-medium">
+            A Rádio Ecológica FM utiliza cookies e dados de navegação para melhorar sua experiência. Ao continuar, você concorda com nossos <Link href="#privacidade" className="text-[#00E676] font-bold hover:underline">Termos de Uso</Link> e <Link href="#privacidade" className="text-[#00E676] font-bold hover:underline">Política de Privacidade</Link>.
           </p>
           <div className="flex justify-end">
             <button 
               onClick={acceptCookies}
-              className="bg-[#009E49] hover:bg-[#00B855] text-white text-xs font-extrabold py-2 px-5.5 rounded-full transition-premium cursor-pointer active:scale-95 shadow-md shadow-[#009E49]/15"
+              className="bg-[#00E676] hover:bg-[#33FF8A] text-black text-xs font-extrabold py-2 px-5.5 rounded-full transition-premium cursor-pointer active:scale-95 shadow-md shadow-[#00E676]/15"
             >
               Aceitar e Ouvir
             </button>

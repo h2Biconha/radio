@@ -211,14 +211,11 @@ export default function Player() {
   useEffect(() => {
     const fetchMetadata = async () => {
       try {
-        // Fetch metadata from serverless API route to avoid CORS
         const res = await fetch('/api/metadata')
         const data = await res.json()
         
         if (data.title && data.artist) {
-          // Check if song changed to fetch new album cover
           if (data.title !== currentTrack.title || data.artist !== currentTrack.artist) {
-            // Fetch cover from iTunes API
             const coverRes = await fetch(
               `https://itunes.apple.com/search?term=${encodeURIComponent(data.artist + ' ' + data.title)}&limit=1`
             )
@@ -233,7 +230,6 @@ export default function Player() {
               isLive: true
             })
 
-            // Update local history
             const newHistoryItem: PlayerHistoryItem = {
               id: Date.now().toString(),
               titulo: data.title,
@@ -249,10 +245,7 @@ export default function Player() {
       }
     }
 
-    // Initial load
     fetchMetadata()
-
-    // Query every 10 seconds for real-time update
     const interval = setInterval(fetchMetadata, 10000)
     return () => clearInterval(interval)
   }, [currentTrack.title, currentTrack.artist])
@@ -285,7 +278,6 @@ export default function Player() {
       audioRef.current.pause()
       setIsPlaying(false)
     } else {
-      // Shoutcast stream cache-busting using pure helper function
       const cacheBustSrc = getStreamUrlWithCacheBust(useBackupStream ? streamReserva : streamPrincipal)
       audioRef.current.src = cacheBustSrc
       audioRef.current.load()
@@ -326,17 +318,17 @@ export default function Player() {
       />
 
       {/* HERO PLAYER CARD - MOCKUP STYLE (Beige, Sand tone) */}
-      <div className="w-full bg-[#EFECE6] rounded-[36px] p-6 md:p-8 shadow-xl shadow-black/[0.03] flex flex-col md:flex-row items-center gap-6 md:gap-8 transition-premium relative overflow-hidden select-none border border-white/40">
+      <div className="w-full glass rounded-[36px] p-6 md:p-8 shadow-2xl shadow-black/50 flex flex-col md:flex-row items-center gap-6 md:gap-8 transition-premium relative overflow-hidden select-none border border-white/5">
         
         {/* Leaf design accent in card background */}
         <div className="absolute -bottom-10 -right-10 w-40 h-40 opacity-5 pointer-events-none">
-          <svg viewBox="0 0 100 100" fill="currentColor" className="text-[#009E49]">
+          <svg viewBox="0 0 100 100" fill="currentColor" className="text-[#00E676]">
             <path d="M50,10 C30,30 20,50 30,70 C40,90 60,90 70,70 C80,50 70,30 50,10 Z" />
           </svg>
         </div>
 
         {/* Left Side: Album Cover */}
-        <div className={`w-48 h-48 md:w-56 md:h-56 rounded-[28px] overflow-hidden bg-neutral-200 flex-shrink-0 relative group transition-premium ${isPlaying ? (displayTrack.isSpotify ? 'glow-spotify border-2 border-emerald-500/20' : 'glow-live border-2 border-red-500/20') : 'border border-black/5 shadow-md'}`}>
+        <div className={`w-48 h-48 md:w-56 md:h-56 rounded-[28px] overflow-hidden bg-neutral-900 flex-shrink-0 relative group transition-premium ${isPlaying ? (displayTrack.isSpotify ? 'glow-spotify border-2 border-emerald-500/20' : 'glow-live border-2 border-red-500/20') : 'border border-white/5 shadow-lg'}`}>
           {displayTrack.isSpotify && displayTrack.spotifyId ? (
             <a 
               href={`spotify:track:${displayTrack.spotifyId}`}
@@ -349,8 +341,8 @@ export default function Player() {
                 alt="Capa do álbum" 
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
-              <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                <span className="text-[10px] text-white font-bold bg-emerald-600 px-3 py-1 rounded-full uppercase tracking-wider shadow-lg">
+              <div className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                <span className="text-[10px] text-black font-extrabold bg-[#00E676] px-3.5 py-1.5 rounded-full uppercase tracking-wider shadow-lg">
                   Abrir no Spotify
                 </span>
               </div>
@@ -364,7 +356,7 @@ export default function Player() {
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               {displayTrack.isLive && (
-                <div className="absolute inset-0 bg-black/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                   <span className="text-[10px] text-white font-bold bg-black/60 px-3 py-1 rounded-full uppercase tracking-wider">
                     Ao Vivo
                   </span>
@@ -376,15 +368,24 @@ export default function Player() {
 
         {/* Right Side: Track Info & Controls */}
         <div className="flex-1 flex flex-col justify-center items-center md:items-start text-center md:text-left space-y-4 w-full">
-          <div className="space-y-2">
+          <div className="space-y-2 w-full">
             {/* Live Indicator */}
             <div className="flex items-center justify-center md:justify-start space-x-2">
               <span className={`w-2.5 h-2.5 rounded-full animate-pulse ${displayTrack.isSpotify ? 'bg-emerald-500' : 'bg-red-500'}`}></span>
-              <span className={`text-[11px] font-extrabold uppercase tracking-widest ${displayTrack.isSpotify ? 'text-emerald-600' : 'text-red-500'}`}>
+              <span className={`text-[11px] font-extrabold uppercase tracking-widest ${displayTrack.isSpotify ? 'text-emerald-500' : 'text-red-500'}`}>
                 {displayTrack.isSpotify ? 'TOCANDO NO SPOTIFY' : 'AO VIVO'}
               </span>
+              {isPlaying && (
+                <div className="flex items-end h-3 space-x-0.5 ml-2">
+                  <span className="equalizer-bar"></span>
+                  <span className="equalizer-bar"></span>
+                  <span className="equalizer-bar"></span>
+                  <span className="equalizer-bar"></span>
+                  <span className="equalizer-bar"></span>
+                </div>
+              )}
               {useBackupStream && !displayTrack.isSpotify && (
-                <span className="text-[9px] bg-amber-500/10 text-amber-700 px-2 py-0.5 rounded font-bold border border-amber-500/10">
+                <span className="text-[9px] bg-amber-500/10 text-amber-500 px-2 py-0.5 rounded font-bold border border-amber-500/10">
                   Backup Stream
                 </span>
               )}
@@ -394,21 +395,21 @@ export default function Player() {
             {displayTrack.isSpotify && displayTrack.spotifyId ? (
               <a 
                 href={`spotify:track:${displayTrack.spotifyId}`}
-                className="block hover:text-emerald-600 transition-colors cursor-pointer group"
+                className="block hover:text-[#00E676] transition-colors cursor-pointer group"
                 title="Clique para ouvir no aplicativo Spotify do seu PC"
               >
-                <h2 className="text-2xl md:text-3xl lg:text-4xl font-black text-[#1C2421] leading-tight line-clamp-2 group-hover:underline decoration-emerald-500 decoration-2">
+                <h2 className="text-2xl md:text-3xl lg:text-4xl font-black text-white leading-tight line-clamp-2 group-hover:underline decoration-[#00E676] decoration-2">
                   {displayTrack.title}
                 </h2>
               </a>
             ) : (
-              <h2 className="text-2xl md:text-3xl lg:text-4xl font-black text-[#1C2421] leading-tight line-clamp-2">
+              <h2 className="text-2xl md:text-3xl lg:text-4xl font-black text-white leading-tight line-clamp-2">
                 {displayTrack.title}
               </h2>
             )}
 
             {/* Artist Name */}
-            <p className="text-base font-semibold text-[#66706B]">
+            <p className="text-base font-semibold text-[#9AA5A0]">
               {displayTrack.artist}
             </p>
           </div>
@@ -418,7 +419,7 @@ export default function Player() {
             {/* Main Play Button */}
             <button 
               onClick={togglePlay}
-              className="w-16 h-16 rounded-full bg-[#009E49] hover:bg-[#00B855] text-white flex items-center justify-center shadow-lg shadow-[#009E49]/20 hover:scale-105 active:scale-95 transition-premium cursor-pointer focus:outline-none focus:ring-4 focus:ring-[#009E49]/30"
+              className="w-16 h-16 rounded-full bg-[#00E676] hover:bg-[#33FF8A] text-black flex items-center justify-center shadow-lg shadow-[#00E676]/30 hover:scale-105 active:scale-95 transition-premium cursor-pointer focus:outline-none focus:ring-4 focus:ring-[#00E676]/30"
               title={isPlaying ? 'Pausar' : 'Ouvir Rádio'}
             >
               {isPlaying ? (
@@ -431,7 +432,7 @@ export default function Player() {
             {/* Mute Toggle */}
             <button 
               onClick={() => setIsMuted(!isMuted)}
-              className="p-3 rounded-full hover:bg-black/5 text-[#66706B] hover:text-[#1C2421] transition-premium hover:scale-105 active:scale-95 cursor-pointer focus:outline-none"
+              className="p-3 rounded-full hover:bg-white/5 text-[#9AA5A0] hover:text-white transition-premium hover:scale-105 active:scale-95 cursor-pointer focus:outline-none"
               title={isMuted ? 'Ativar som' : 'Mutar'}
             >
               {isMuted || volume === 0 ? (
@@ -461,8 +462,8 @@ export default function Player() {
               onClick={() => setShowHistory(!showHistory)}
               className={`p-3 px-4 rounded-full transition-premium flex items-center space-x-1.5 text-xs font-extrabold active:scale-95 ${
                 showHistory 
-                  ? 'bg-[#009E49] text-white shadow-md shadow-[#009E49]/20' 
-                  : 'hover:bg-black/5 text-[#66706B] hover:text-[#1C2421]'
+                  ? 'bg-[#00E676] text-black shadow-md shadow-[#00E676]/20' 
+                  : 'hover:bg-white/5 text-[#9AA5A0] hover:text-white'
               } cursor-pointer focus:outline-none`}
               title="Músicas tocadas recentemente"
             >
@@ -475,42 +476,42 @@ export default function Player() {
 
       {/* TRACK HISTORY DRAWER / TOGGLE SECTION */}
       {showHistory && (
-        <div className="bg-white border border-neutral-200/60 rounded-[24px] p-6 shadow-sm animate-[fadeIn_0.2s_ease-out]">
-          <div className="flex items-center justify-between border-b border-neutral-100 pb-4 mb-4">
+        <div className="dark-glass border border-white/5 rounded-[24px] p-6 shadow-2xl animate-[fadeIn_0.2s_ease-out]">
+          <div className="flex items-center justify-between border-b border-white/5 pb-4 mb-4">
             <div className="flex items-center space-x-2">
-              <History className="w-5 h-5 text-[#009E49]" />
-              <h3 className="font-extrabold text-sm text-[#1C2421] uppercase tracking-wider">
+              <History className="w-5 h-5 text-[#00E676]" />
+              <h3 className="font-extrabold text-sm text-white uppercase tracking-wider">
                 Músicas Tocadas Recentemente
               </h3>
             </div>
             <button 
               onClick={() => setShowHistory(false)}
-              className="p-1 rounded-full hover:bg-neutral-100 text-neutral-400 hover:text-neutral-700"
+              className="p-1 rounded-full hover:bg-white/5 text-neutral-400 hover:text-white"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-h-[300px] overflow-y-auto pr-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
             {historico.length === 0 ? (
-              <div className="col-span-full text-center py-6 text-xs text-neutral-400 italic">
+              <div className="col-span-full text-center py-6 text-xs text-neutral-500 italic">
                 Nenhuma música registrada no histórico ainda.
               </div>
             ) : (
               historico.map((track) => (
                 <div 
                   key={track.id} 
-                  className="flex items-center space-x-3 p-2 rounded-xl hover:bg-neutral-50 transition-colors border border-neutral-100/50"
+                  className="flex items-center space-x-3 p-2 rounded-xl hover:bg-white/5 transition-colors border border-white/5"
                 >
                   <img 
                     src={track.capa_url} 
                     alt={track.titulo} 
-                    className="w-11 h-11 rounded-lg object-cover bg-neutral-100 flex-shrink-0"
+                    className="w-11 h-11 rounded-lg object-cover bg-neutral-950 flex-shrink-0"
                   />
                   <div className="min-w-0 flex-1">
-                    <h4 className="font-bold text-xs text-[#1C2421] truncate">{track.titulo}</h4>
-                    <p className="text-[10px] text-neutral-500 truncate">{track.artista}</p>
-                    <span className="text-[9px] text-[#009E49] font-bold mt-0.5 block">🕒 {track.tocado_em}</span>
+                    <h4 className="font-bold text-xs text-white truncate">{track.titulo}</h4>
+                    <p className="text-[10px] text-neutral-400 truncate">{track.artista}</p>
+                    <span className="text-[9px] text-[#00E676] font-bold mt-0.5 block">🕒 {track.tocado_em}</span>
                   </div>
                 </div>
               ))

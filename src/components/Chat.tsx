@@ -41,11 +41,11 @@ export default function Chat() {
     const savedName = localStorage.getItem('ecologica_chat_nickname')
     const savedCity = localStorage.getItem('ecologica_chat_city')
     if (savedName) {
-      // Async state update on mount to avoid React 19 setState warnings in effect
       setTimeout(() => {
         setNickname(savedName)
         setCity(savedCity || '')
         setIsJoined(true)
+        scrollToBottom()
       }, 0)
     }
   }, [])
@@ -105,27 +105,27 @@ export default function Chat() {
   }
 
   return (
-    <div className="bg-white/70 border border-white/50 rounded-[32px] flex flex-col h-[520px] overflow-hidden shadow-xl shadow-black/[0.02] backdrop-blur-xl scroll-mt-24">
+    <div className="w-full glass rounded-[32px] flex flex-col h-[520px] overflow-hidden shadow-2xl border border-white/5 scroll-mt-24">
       
       {/* Header */}
-      <div className="bg-[#F4F6F4]/80 px-5 py-4 flex items-center justify-between border-b border-neutral-200/30">
+      <div className="bg-[#0F1612]/60 px-5 py-4 flex items-center justify-between border-b border-white/5">
         <div className="flex items-center space-x-2">
-          <MessageSquare className="w-5 h-5 text-[#009E49]" />
-          <h3 className="font-extrabold text-sm text-[#1C2421] uppercase tracking-wider">Chat de Ouvintes</h3>
+          <MessageSquare className="w-5 h-5 text-[#00E676]" />
+          <h3 className="font-extrabold text-sm text-white uppercase tracking-wider">Chat de Ouvintes</h3>
         </div>
-        <div className="flex items-center space-x-1.5 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/10">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#009E49] animate-pulse"></span>
-          <span className="text-[9px] text-[#009E49] font-black uppercase tracking-wider">Ao Vivo</span>
+        <div className="flex items-center space-x-1.5 bg-[#00E676]/10 px-2.5 py-1 rounded-full border border-[#00E676]/10">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#00E676] animate-pulse"></span>
+          <span className="text-[9px] text-[#00E676] font-black uppercase tracking-wider">Ao Vivo</span>
         </div>
       </div>
 
       {/* Not joined display */}
       {!isJoined ? (
-        <form onSubmit={handleJoin} className="flex-1 flex flex-col justify-center p-6 space-y-4 bg-white/50">
+        <form onSubmit={handleJoin} className="flex-1 flex flex-col justify-center p-6 space-y-4 bg-black/10">
           <div className="text-center space-y-2">
-            <Sparkles className="w-10 h-10 text-[#009E49] mx-auto animate-pulse" />
-            <h4 className="font-black text-[#1C2421] text-base uppercase tracking-wide">Participe da Programação</h4>
-            <p className="text-xs text-neutral-500 leading-relaxed max-w-sm mx-auto">
+            <Sparkles className="w-10 h-10 text-[#00E676] mx-auto animate-pulse" />
+            <h4 className="font-black text-white text-base uppercase tracking-wide">Participe da Programação</h4>
+            <p className="text-xs text-neutral-400 leading-relaxed max-w-sm mx-auto">
               Envie recados, interaja com os locutores e mande um abraço para seus amigos da região.
             </p>
           </div>
@@ -139,7 +139,7 @@ export default function Chat() {
                 required
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
-                className="w-full bg-[#F4F6F4]/60 border border-neutral-200/80 rounded-xl py-2.5 px-3 text-xs focus:outline-none focus:border-[#009E49] focus:ring-4 focus:ring-[#009E49]/5 focus:bg-white text-[#1C2421] transition-premium shadow-inner"
+                className="w-full input-glass rounded-xl py-2.5 px-3 text-xs focus:outline-none text-white transition-premium placeholder-neutral-500"
               />
             </div>
             <div>
@@ -149,14 +149,14 @@ export default function Chat() {
                 placeholder="Ex: São João del-Rei"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="w-full bg-[#F4F6F4]/60 border border-neutral-200/80 rounded-xl py-2.5 px-3 text-xs focus:outline-none focus:border-[#009E49] focus:ring-4 focus:ring-[#009E49]/5 focus:bg-white text-[#1C2421] transition-premium shadow-inner"
+                className="w-full input-glass rounded-xl py-2.5 px-3 text-xs focus:outline-none text-white transition-premium placeholder-neutral-500"
               />
             </div>
           </div>
 
           <button 
             type="submit"
-            className="w-full bg-[#009E49] hover:bg-[#00B855] text-white font-extrabold py-2.5 rounded-full text-xs tracking-wider uppercase transition-premium hover:scale-[1.01] active:scale-95 cursor-pointer shadow-md shadow-[#009E49]/15"
+            className="w-full bg-[#00E676] hover:bg-[#33FF8A] text-black font-extrabold py-2.5 rounded-full text-xs tracking-wider uppercase transition-premium hover:scale-[1.01] active:scale-95 cursor-pointer shadow-lg shadow-[#00E676]/20"
           >
             Entrar no Chat
           </button>
@@ -164,26 +164,26 @@ export default function Chat() {
       ) : (
         <>
           {/* Chat Messages */}
-          <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-gradient-to-b from-[#F4F6F4]/10 to-[#F4F6F4]/40 custom-scrollbar">
+          <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-black/5 custom-scrollbar">
             {messages.map((msg) => (
               <div 
                 key={msg.id} 
                 className={`p-3.5 px-4 max-w-[85%] text-xs transition-premium shadow-sm ${
                   msg.destacado 
-                    ? 'bg-[#009E49]/10 border border-[#009E49]/20 ml-auto rounded-[20px] rounded-tr-none' 
-                    : 'bg-white border border-neutral-200/40 ml-0 rounded-[20px] rounded-tl-none'
+                    ? 'bg-[#00E676]/10 border border-[#00E676]/20 ml-auto rounded-[20px] rounded-tr-none text-white' 
+                    : 'bg-neutral-900/60 border border-white/5 ml-0 rounded-[20px] rounded-tl-none text-white'
                 }`}
               >
                 <div className="flex items-center space-x-2 mb-1.5">
-                  <span className="font-extrabold text-[#1C2421] text-xs">{msg.apelido}</span>
+                  <span className="font-extrabold text-white text-xs">{msg.apelido}</span>
                   {msg.cidade && (
-                    <span className="text-[10px] text-neutral-400 font-medium flex items-center bg-black/[0.03] px-1.5 py-0.5 rounded-md">
+                    <span className="text-[10px] text-neutral-400 font-medium flex items-center bg-white/5 px-1.5 py-0.5 rounded-md border border-white/5">
                       <MapPin className="w-2.5 h-2.5 mr-0.5 text-neutral-400" />
                       {msg.cidade}
                     </span>
                   )}
                 </div>
-                <p className="text-neutral-700 text-xs leading-relaxed break-words font-medium">{msg.mensagem}</p>
+                <p className="text-neutral-200 text-xs leading-relaxed break-words font-medium">{msg.mensagem}</p>
               </div>
             ))}
             <div ref={chatEndRef} />
@@ -198,17 +198,17 @@ export default function Chat() {
           )}
 
           {/* Form message input */}
-          <form onSubmit={handleSendMessage} className="p-4 bg-white border-t border-neutral-200/30 flex items-center space-x-2">
+          <form onSubmit={handleSendMessage} className="p-4 bg-transparent border-t border-white/5 flex items-center space-x-2">
             <input 
               type="text"
               placeholder="Digite sua mensagem..."
               value={messageText}
               onChange={(e) => setMessageText(e.target.value)}
-              className="flex-1 bg-[#F4F6F4] border border-neutral-200/60 rounded-full py-2.5 px-5 text-xs focus:outline-none focus:border-[#009E49] focus:ring-4 focus:ring-[#009E49]/10 focus:bg-white text-[#1C2421] transition-premium"
+              className="flex-1 input-glass rounded-full py-2.5 px-5 text-xs focus:outline-none text-white transition-premium placeholder-neutral-500"
             />
             <button 
               type="submit"
-              className="p-3 bg-[#009E49] hover:bg-[#00B855] text-white rounded-full transition-premium cursor-pointer flex items-center justify-center shadow-md shadow-[#009E49]/10 active:scale-95"
+              className="p-3 bg-[#00E676] hover:bg-[#33FF8A] text-black rounded-full transition-premium cursor-pointer flex items-center justify-center shadow-lg shadow-[#00E676]/20 active:scale-95"
             >
               <Send className="w-3.5 h-3.5" />
             </button>
@@ -217,8 +217,8 @@ export default function Chat() {
       )}
 
       {/* WhatsApp Option Footer */}
-      <div className="bg-[#F4F6F4]/50 px-5 py-3 border-t border-neutral-200/30 flex items-center justify-between text-xs backdrop-blur-sm">
-        <span className="text-neutral-500 font-medium">Prefere mandar áudio?</span>
+      <div className="bg-[#0F1612]/40 px-5 py-3 border-t border-white/5 flex items-center justify-between text-xs backdrop-blur-sm">
+        <span className="text-neutral-400 font-medium">Prefere mandar áudio?</span>
         <a 
           href={`https://wa.me/${config?.whatsapp_numero || '5532999999999'}?text=${encodeURIComponent(config?.whatsapp_mensagem_padrao || 'Olá! Estou ouvindo a Ecológica FM de São João del-Rei e gostaria de mandar um recado!')}`}
           target="_blank" 

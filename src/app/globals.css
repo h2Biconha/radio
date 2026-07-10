@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #009E49;
-  --color-primary-hover: #00B855;
-  --color-accent: #0B6B3A;
-  --color-bg-main: #F4F6F4;
-  --color-bg-card: #FFFFFF;
-  --color-bg-sidebar: #FFFFFF;
-  --color-text-main: #1C2421;
-  --color-text-muted: #66706B;
+  --color-primary: #00E676;
+  --color-primary-hover: #33FF8A;
+  --color-accent: #05C46B;
+  --color-bg-main: #070A08;
+  --color-bg-card: #0F1612;
+  --color-bg-sidebar: #090D0A;
+  --color-text-main: #F2F5F3;
+  --color-text-muted: #9AA5A0;
 }
 
 :root {
-  --background: #F4F6F4;
-  --foreground: #1C2421;
+  --background: #070A08;
+  --foreground: #F2F5F3;
 }
 
 body {
@@ -21,51 +21,69 @@ body {
   color: var(--foreground);
   font-family: 'Outfit', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
   overflow-x: hidden;
-  /* Leaf watermark SVG background repeating smoothly */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 120 120'%3E%3Cpath d='M30,30 C30,15 45,5 60,15 C45,30 35,35 30,30 Z M90,90 C90,75 105,65 120,75 C105,90 95,95 90,90 Z' fill='%23009E49' fill-opacity='0.025'/%3E%3C/svg%3E");
+  
+  /* Mesh Gradient de Luzes Neon de Fundo */
+  background-image: 
+    radial-gradient(at 0% 0%, rgba(0, 230, 118, 0.08) 0px, transparent 50%), 
+    radial-gradient(at 100% 100%, rgba(5, 196, 107, 0.08) 0px, transparent 50%), 
+    radial-gradient(at 50% 50%, rgba(0, 230, 118, 0.02) 0px, transparent 60%);
   background-attachment: fixed;
-  background-repeat: repeat;
+  background-color: #070A08;
 }
 
-/* Custom Scrollbar for Clean Light Theme */
+/* Custom Scrollbar for Premium Dark Theme */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #F4F6F4;
+  background: #070A08;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #C4C8C5;
+  background: #1C2420;
   border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.02);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #A1A5A2;
+  background: #2D3A33;
 }
 
-/* Hide webkit default audio player controls since we custom build them */
+/* Hide webkit default audio player controls */
 audio {
   display: none;
 }
 
-/* Premium Glassmorphism utilities */
+/* Premium Dark Glassmorphism Utilities */
 .glass {
-  background: rgba(255, 255, 255, 0.45);
+  background: rgba(15, 22, 18, 0.55);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.02), inset 0 1px 2px 0 rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35), inset 0 1px 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .dark-glass {
-  background: rgba(22, 28, 25, 0.85);
+  background: rgba(8, 12, 10, 0.82);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.25), inset 0 1px 1px 0 rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.03);
+  box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.55), inset 0 1px 1px 0 rgba(255, 255, 255, 0.02);
+}
+
+/* Glassmorphism sutil para inputs */
+.input-glass {
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.input-glass:focus {
+  border-color: #00E676;
+  box-shadow: 0 0 12px rgba(0, 230, 118, 0.2);
+  background: rgba(0, 0, 0, 0.4);
 }
 
 /* Premium Spring Transitions */
@@ -74,7 +92,7 @@ audio {
 }
 
 .spotify-gradient {
-  background: linear-gradient(180deg, rgba(0, 158, 73, 0.06) 0%, rgba(244, 246, 244, 0) 100%);
+  background: linear-gradient(180deg, rgba(0, 230, 118, 0.03) 0%, rgba(7, 10, 8, 0) 100%);
 }
 
 @keyframes bounce-short {
@@ -97,23 +115,23 @@ audio {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(0, 158, 73, 0.15);
+  background: rgba(0, 230, 118, 0.15);
   border-radius: 99px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 158, 73, 0.3);
+  background: rgba(0, 230, 118, 0.3);
 }
 
 /* Ambient glow animations for live status */
 @keyframes spotify-glow {
-  0%, 100% { box-shadow: 0 8px 30px rgba(16, 185, 129, 0.15); }
-  50% { box-shadow: 0 8px 35px rgba(16, 185, 129, 0.35); }
+  0%, 100% { box-shadow: 0 8px 30px rgba(0, 230, 118, 0.1); }
+  50% { box-shadow: 0 8px 35px rgba(0, 230, 118, 0.25); }
 }
 
 @keyframes live-glow {
-  0%, 100% { box-shadow: 0 8px 30px rgba(239, 68, 68, 0.15); }
-  50% { box-shadow: 0 8px 35px rgba(239, 68, 68, 0.35); }
+  0%, 100% { box-shadow: 0 8px 30px rgba(239, 68, 68, 0.12); }
+  50% { box-shadow: 0 8px 35px rgba(239, 68, 68, 0.3); }
 }
 
 .glow-spotify {
@@ -128,8 +146,8 @@ audio {
 .premium-slider {
   -webkit-appearance: none;
   appearance: none;
-  background: rgba(28, 36, 33, 0.1);
-  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  height: 5px;
   border-radius: 99px;
   outline: none;
   transition: background 0.3s ease;
@@ -137,7 +155,7 @@ audio {
 
 .premium-slider::-webkit-slider-runnable-track {
   width: 100%;
-  height: 6px;
+  height: 5px;
   cursor: pointer;
   border-radius: 99px;
 }
@@ -145,35 +163,54 @@ audio {
 .premium-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  height: 14px;
-  width: 14px;
+  height: 13px;
+  width: 13px;
   border-radius: 99px;
-  background: #009E49;
+  background: #00E676;
   cursor: pointer;
   margin-top: -4px;
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
-  box-shadow: 0 2px 6px rgba(0, 158, 73, 0.3);
+  box-shadow: 0 0 10px rgba(0, 230, 118, 0.4);
 }
 
 .premium-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.25);
-  background: #00B855;
+  transform: scale(1.3);
+  background: #33FF8A;
 }
 
 .premium-slider::-moz-range-thumb {
-  height: 14px;
-  width: 14px;
+  height: 13px;
+  width: 13px;
   border: none;
   border-radius: 99px;
-  background: #009E49;
+  background: #00E676;
   cursor: pointer;
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
-  box-shadow: 0 2px 6px rgba(0, 158, 73, 0.3);
+  box-shadow: 0 0 10px rgba(0, 230, 118, 0.4);
 }
 
 .premium-slider::-moz-range-thumb:hover {
-  transform: scale(1.25);
-  background: #00B855;
+  transform: scale(1.3);
+  background: #33FF8A;
 }
 
+/* CSS para animação do Espectro de Áudio no Player */
+.equalizer-bar {
+  display: inline-block;
+  width: 3px;
+  background-color: #00E676;
+  margin: 0 1px;
+  border-radius: 99px;
+  animation: bounce-equalizer 0.8s ease-in-out infinite alternate;
+}
 
+@keyframes bounce-equalizer {
+  0% { height: 4px; }
+  100% { height: 16px; }
+}
+
+/* Velocidades e atrasos variados para barras do equalizador */
+.equalizer-bar:nth-child(2) { animation-duration: 0.6s; animation-delay: 0.15s; }
+.equalizer-bar:nth-child(3) { animation-duration: 0.9s; animation-delay: 0.3s; }
+.equalizer-bar:nth-child(4) { animation-duration: 0.7s; animation-delay: 0.05s; }
+.equalizer-bar:nth-child(5) { animation-duration: 0.5s; animation-delay: 0.2s; }

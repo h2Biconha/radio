@@ -33,7 +33,6 @@ export default function SongRequest() {
       setMusica('')
       setArtista('')
       setDedicatoria('')
-      // Show success for 4 seconds
       setTimeout(() => setEnviado(false), 4000)
     } catch (err) {
       console.error('Erro ao enviar pedido:', err)
@@ -43,27 +42,27 @@ export default function SongRequest() {
   }
 
   return (
-    <div id="pedidos" className="bg-white border border-neutral-200/60 p-6 rounded-[24px] shadow-sm glass scroll-mt-24">
-      <div className="flex items-center space-x-3 mb-5 border-b border-neutral-100 pb-4">
-        <div className="p-2 bg-[#009E49]/10 rounded-xl">
-          <Heart className="w-6 h-6 text-[#009E49] fill-[#009E49]" />
+    <div id="pedidos" className="glass border border-white/5 p-6 rounded-[24px] shadow-2xl scroll-mt-24">
+      <div className="flex items-center space-x-3 mb-5 border-b border-white/5 pb-4">
+        <div className="p-3 bg-[#00E676]/10 rounded-xl">
+          <Heart className="w-6 h-6 text-[#00E676] fill-[#00E676]" />
         </div>
         <div>
-          <h3 className="font-extrabold text-lg text-[#1C2421]">Pedidos e Dedicatórias</h3>
-          <p className="text-xs text-neutral-500">Mande seu recado e peça seu clássico favorito.</p>
+          <h3 className="font-extrabold text-lg text-white">Pedidos e Dedicatórias</h3>
+          <p className="text-xs text-neutral-400">Mande seu recado e peça seu clássico favorito.</p>
         </div>
       </div>
 
       {enviado ? (
-        <div className="bg-[#009E49]/10 border border-[#009E49]/20 p-8 rounded-2xl text-center space-y-3 animate-fade-in">
-          <CheckCircle className="w-12 h-12 text-[#009E49] mx-auto animate-[pulse_1.5s_infinite]" />
-          <h4 className="font-bold text-[#1C2421] text-base">Pedido Enviado ao Estúdio!</h4>
-          <p className="text-xs text-neutral-500 leading-relaxed">
+        <div className="bg-[#00E676]/10 border border-[#00E676]/20 p-8 rounded-2xl text-center space-y-3 animate-fade-in">
+          <CheckCircle className="w-12 h-12 text-[#00E676] mx-auto animate-[pulse_1.5s_infinite]" />
+          <h4 className="font-bold text-white text-base">Pedido Enviado ao Estúdio!</h4>
+          <p className="text-xs text-neutral-400 leading-relaxed">
             Seu pedido musical foi registrado com sucesso. Fique ligado na programação da Ecológica FM para ouvir seu flashback e sua dedicatória no ar!
           </p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4 bg-white">
+        <form onSubmit={handleSubmit} className="space-y-4 bg-transparent">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-[10px] uppercase font-bold text-neutral-400 mb-1.5">Seu Nome *</label>
@@ -73,7 +72,7 @@ export default function SongRequest() {
                 required
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
-                className="w-full bg-[#F4F6F4] border border-neutral-200 rounded-xl py-2.5 px-3 text-xs focus:outline-none focus:border-[#009E49] focus:bg-white text-[#1C2421] transition-all shadow-sm"
+                className="w-full input-glass rounded-xl py-2.5 px-3.5 text-xs focus:outline-none text-white placeholder-neutral-500"
               />
             </div>
             <div>
@@ -83,7 +82,7 @@ export default function SongRequest() {
                 placeholder="Ex: São João del-Rei"
                 value={cidade}
                 onChange={(e) => setCidade(e.target.value)}
-                className="w-full bg-[#F4F6F4] border border-neutral-200 rounded-xl py-2.5 px-3 text-xs focus:outline-none focus:border-[#009E49] focus:bg-white text-[#1C2421] transition-all shadow-sm"
+                className="w-full input-glass rounded-xl py-2.5 px-3.5 text-xs focus:outline-none text-white placeholder-neutral-500"
               />
             </div>
           </div>
@@ -98,9 +97,9 @@ export default function SongRequest() {
                   required
                   value={musica}
                   onChange={(e) => setMusica(e.target.value)}
-                  className="w-full bg-[#F4F6F4] border border-neutral-200 rounded-xl py-2.5 pl-10 pr-3 text-xs focus:outline-none focus:border-[#009E49] focus:bg-white text-[#1C2421] transition-all shadow-sm"
+                  className="w-full input-glass rounded-xl py-2.5 pl-10 pr-3.5 text-xs focus:outline-none text-white placeholder-neutral-500"
                 />
-                <Music className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3" />
+                <Music className="w-4 h-4 text-neutral-500 absolute left-3.5 top-3" />
               </div>
             </div>
             <div>
@@ -110,7 +109,7 @@ export default function SongRequest() {
                 placeholder="Ex: Eagles"
                 value={artista}
                 onChange={(e) => setArtista(e.target.value)}
-                className="w-full bg-[#F4F6F4] border border-neutral-200 rounded-xl py-2.5 px-3 text-xs focus:outline-none focus:border-[#009E49] focus:bg-white text-[#1C2421] transition-all shadow-sm"
+                className="w-full input-glass rounded-xl py-2.5 px-3.5 text-xs focus:outline-none text-white placeholder-neutral-500"
               />
             </div>
           </div>
@@ -122,14 +121,14 @@ export default function SongRequest() {
               placeholder="Ex: Ofereço essa música para toda a equipe da rádio e para minha família no bairro Matosinhos..."
               value={dedicatoria}
               onChange={(e) => setDedicatoria(e.target.value)}
-              className="w-full bg-[#F4F6F4] border border-neutral-200 rounded-xl py-2.5 px-3 text-xs focus:outline-none focus:border-[#009E49] focus:bg-white text-[#1C2421] resize-none transition-all shadow-sm"
+              className="w-full input-glass rounded-xl py-2.5 px-3.5 text-xs focus:outline-none text-white resize-none placeholder-neutral-500"
             />
           </div>
 
           <button 
             type="submit"
             disabled={loading}
-            className="w-full bg-[#009E49] hover:bg-[#00B855] text-white font-bold py-3 rounded-xl text-xs uppercase tracking-wider transition-all duration-200 cursor-pointer shadow-md shadow-[#009E49]/10 flex items-center justify-center space-x-2 disabled:opacity-50"
+            className="w-full bg-[#00E676] hover:bg-[#33FF8A] text-black font-extrabold py-3.5 rounded-xl text-xs uppercase tracking-wider transition-all duration-200 cursor-pointer shadow-lg shadow-[#00E676]/20 flex items-center justify-center space-x-2 disabled:opacity-50"
           >
             {loading ? (
               <span>Processando...</span>

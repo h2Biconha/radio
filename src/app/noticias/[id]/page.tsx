@@ -43,10 +43,10 @@ export default function NoticiaDetailPage() {
   if (!noticia) {
     return (
       <div className="py-20 text-center space-y-4">
-        <p className="text-sm text-neutral-500">Notícia não encontrada.</p>
+        <p className="text-sm text-neutral-450">Notícia não encontrada.</p>
         <Link 
           href="/noticias" 
-          className="inline-block bg-[#009E49] hover:bg-[#00B855] text-white font-bold py-2 px-5 rounded-full text-xs"
+          className="inline-block bg-[#00E676] hover:bg-[#33FF8A] text-black font-extrabold py-2 px-5 rounded-full text-xs"
         >
           Voltar ao Portal de Notícias
         </Link>
@@ -55,12 +55,12 @@ export default function NoticiaDetailPage() {
   }
 
   return (
-    <div className="py-8 px-4 md:px-8 max-w-3xl mx-auto space-y-6">
+    <div className="py-8 px-4 md:px-8 max-w-3xl mx-auto space-y-6 relative z-10">
       {/* Navigation Row */}
       <div className="flex items-center space-x-2">
         <Link 
           href="/noticias" 
-          className="flex items-center space-x-1.5 text-xs font-bold text-neutral-500 hover:text-[#009E49] transition-colors"
+          className="flex items-center space-x-1.5 text-xs font-bold text-neutral-400 hover:text-[#00E676] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Voltar para Notícias</span>
@@ -68,9 +68,9 @@ export default function NoticiaDetailPage() {
       </div>
 
       {/* Main Content Card */}
-      <article className="bg-white border border-neutral-200/60 rounded-3xl overflow-hidden shadow-sm flex flex-col">
+      <article className="bg-white/5 border border-white/5 rounded-3xl overflow-hidden shadow-2xl flex flex-col">
         {/* Banner Image */}
-        <div className="relative h-60 md:h-96 overflow-hidden bg-neutral-100 flex-shrink-0">
+        <div className="relative h-60 md:h-96 overflow-hidden bg-neutral-900 flex-shrink-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img 
             src={noticia.imagem_destaque} 
@@ -80,9 +80,9 @@ export default function NoticiaDetailPage() {
         </div>
 
         {/* Content Body */}
-        <div className="p-6 md:p-8 overflow-y-auto space-y-5">
+        <div className="p-6 md:p-8 space-y-5">
           <div className="flex items-center justify-between text-[11px] font-bold text-neutral-400 uppercase tracking-wider">
-            <span className="text-[#009E49] tracking-widest">{noticia.categoria}</span>
+            <span className="text-[#00E676] tracking-widest">{noticia.categoria}</span>
             <span className="flex items-center">
               <Calendar className="w-3.5 h-3.5 mr-1" />
               {new Date(noticia.publicado_em).toLocaleDateString('pt-BR', {
@@ -93,24 +93,24 @@ export default function NoticiaDetailPage() {
             </span>
           </div>
 
-          <h1 className="font-black text-2xl md:text-3xl text-[#1C2421] leading-tight">
+          <h1 className="font-black text-2xl md:text-3xl text-white leading-tight">
             {noticia.titulo}
           </h1>
           
           {noticia.subtitulo && (
-            <p className="text-xs md:text-sm text-neutral-600 font-semibold italic border-l-4 border-[#009E49] pl-4 py-1 bg-neutral-50 rounded-r">
+            <p className="text-xs md:text-sm text-neutral-300 font-semibold italic border-l-4 border-[#00E676] pl-4 py-1 bg-white/5 rounded-r">
               {noticia.subtitulo}
             </p>
           )}
 
-          <div className="text-xs md:text-sm text-neutral-600 leading-relaxed space-y-4 whitespace-pre-line pt-2">
+          <div className="text-xs md:text-sm text-neutral-350 leading-relaxed space-y-4 whitespace-pre-line pt-2">
             {noticia.conteudo}
           </div>
 
           {noticia.tags && (
-            <div className="flex flex-wrap gap-2 pt-4 border-t border-neutral-100">
+            <div className="flex flex-wrap gap-2 pt-4 border-t border-white/5">
               {noticia.tags.map(tag => (
-                <span key={tag} className="text-[10px] font-bold text-[#009E49] bg-[#009E49]/10 py-1 px-3.5 rounded-full uppercase tracking-wider">
+                <span key={tag} className="text-[10px] font-bold text-[#00E676] bg-[#00E676]/10 py-1 px-3.5 rounded-full uppercase tracking-wider">
                   #{tag}
                 </span>
               ))}
@@ -119,14 +119,14 @@ export default function NoticiaDetailPage() {
         </div>
 
         {/* News Footer Share bar */}
-        <div className="p-4 md:px-8 bg-[#F4F6F4] border-t border-neutral-200/60 flex items-center justify-between text-xs">
-          <span className="text-neutral-500 font-bold">Gostou da notícia? Compartilhe!</span>
+        <div className="p-4 md:px-8 bg-neutral-950 border-t border-white/5 flex items-center justify-between text-xs">
+          <span className="text-neutral-400 font-bold">Gostou da notícia? Compartilhe!</span>
           <div className="flex items-center space-x-2">
             <a 
               href={`https://api.whatsapp.com/send?text=${encodeURIComponent(noticia.titulo + " - Leia mais em Rádio Ecológica: " + originUrl + "/noticias/" + noticia.id)}`} 
               target="_blank" 
               rel="noopener noreferrer"
-              className="p-2 bg-[#25D366] text-white hover:scale-105 rounded-full transition-all flex items-center justify-center cursor-pointer shadow-sm"
+              className="p-2 bg-[#25D366] text-white hover:scale-105 rounded-full transition-all flex items-center justify-center cursor-pointer shadow-md"
               title="Compartilhar no WhatsApp"
             >
               <MessageCircle className="w-4.5 h-4.5" />
