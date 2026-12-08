@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ecológica FM — site e rádio on-line
 
-## Getting Started
+Site institucional da Ecológica FM. Reúne o player da rádio, programação, notícias regionais e canais de participação dos ouvintes.
 
-First, run the development server:
+## Funcionalidades
 
-```bash
+- Player de transmissão on-line e chat ao vivo
+- Grade de programas e páginas de cada programa
+- Notícias locais, notícias urgentes e matérias de veículos parceiros
+- Envio de pedidos de música e mensagens para a rádio
+- Agenda de eventos, equipe, contato e área administrativa
+- Banners publicitários e área de patrocinadores
+
+O conteúdo e os registros da aplicação usam Supabase. O projeto também inclui integração com Vercel Blob para arquivos enviados.
+
+## Tecnologias
+
+- Next.js 16 com App Router
+- React 19 e TypeScript
+- Tailwind CSS 4
+- Supabase e Vercel Blob
+- Vitest para testes
+
+## Executar localmente
+
+Requisitos: Node.js e npm. Instale as dependências e inicie o servidor de desenvolvimento:
+
+```sh
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abra [http://localhost:3000](http://localhost:3000). Para usar os recursos ligados ao Supabase e ao armazenamento de arquivos, configure as variáveis de ambiente exigidas pelo projeto no ambiente local. Não publique chaves privadas.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Verificações
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```sh
+npm run lint
+npm run build
+```
 
-## Learn More
+## Estrutura
 
-To learn more about Next.js, take a look at the following resources:
+- `src/app/`: páginas, rotas e endpoints
+- `src/components/`: player, chat e componentes da interface
+- `src/lib/`: acesso a dados, Supabase, auditoria e utilitários
+- `public/`: arquivos estáticos e identidade visual
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Site: [radio-rouge.vercel.app](https://radio-rouge.vercel.app/)
